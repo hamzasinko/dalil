@@ -109,6 +109,7 @@ class Tracer:
         # pas de __code__ chez les builtins → rien à tracer, on laisse tomber
         self._code: Optional[CodeType] = getattr(func, "__code__", None)
         self._previous: Optional[_Hook] = None
+        self._hook: Optional[_Hook] = None
         self._active = False
 
     def __enter__(self) -> "Tracer":
@@ -119,8 +120,9 @@ class Tracer:
         """
         self._previous = sys.gettrace()
         self._active = True
+        self._hook = self._global_trace
         if self._code is not None:
-            sys.settrace(self._global_trace)
+            sys.settrace(self._hook)
         return self
 
     def __exit__(
@@ -140,10 +142,27 @@ class Tracer:
             ``False`` so exceptions are never swallowed.
         """
         if self._active:
-            sys.settrace(self._previous)
-            self._previous = None
             self._active = False
+            # fenêtres entremêlées : on ne restaure que si le notre
+            # est toujours celui en place, sinon c'est à l'autre de le faire
+            if sys.gettrace() is self._hook:
+                sys.settrace(self._resolve_previous())
         return False
+
+    def _resolve_previous(self) -> Optional[_Hook]:
+        """Walk past the hooks of tracers that already closed.
+
+        Returns:
+            The nearest previous hook that is still meaningful.
+        """
+        previous = self._previous
+        while previous is not None:
+            owner = getattr(previous, "__self__", None)
+            if isinstance(owner, Tracer) and not owner._active:
+                previous = owner._previous
+            else:
+                break
+        return previous
 
     def _global_trace(
         self, frame: FrameType, event: TraceEventName, arg: Any
@@ -161,6 +180,10 @@ class Tracer:
         Returns:
             The local hook to use for ``frame``, or ``None``.
         """
+        if frame.f_trace is not None:
+            # reprise d'un générateur déjà suivi par une autre fenêtre :
+            # son hook local continue, on n'enregistre pas de son côté
+            return None
         if frame.f_code is self._code:
             self._record(frame, "call")
             return self._make_local()
