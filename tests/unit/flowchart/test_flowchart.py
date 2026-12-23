@@ -66,9 +66,10 @@ def test_flow_graph_collects_nodes_and_edges() -> None:
     assert graph.edges[0].label == "yes"
 
 
-def test_build_flowgraph_is_not_implemented() -> None:
-    with pytest.raises(NotImplementedError, match="not implemented yet"):
-        build_flowgraph(samples.fibonacci)
+def test_build_flowgraph_returns_graph() -> None:
+    graph = build_flowgraph(samples.fibonacci)
+    assert isinstance(graph, FlowGraph)
+    assert graph.nodes
 
 
 def test_to_dot_is_not_implemented() -> None:
@@ -87,7 +88,6 @@ def test_node_roundtrips_through_equality(node_id: int, label: str) -> None:
     assert Node(id=f"n{node_id}", label=label) == node
 
 
-@pytest.mark.xfail(strict=True, reason="not implemented yet")
 def test_build_flowgraph_has_entry_and_exit() -> None:
     graph = build_flowgraph(samples.fibonacci)
     kinds = {node.kind for node in graph.nodes}
@@ -95,7 +95,6 @@ def test_build_flowgraph_has_entry_and_exit() -> None:
     assert "exit" in kinds
 
 
-@pytest.mark.xfail(strict=True, reason="not implemented yet")
 def test_build_flowgraph_links_decision_branches() -> None:
     graph = build_flowgraph(samples.fibonacci)
     labels = {edge.label for edge in graph.edges}

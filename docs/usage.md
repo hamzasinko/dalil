@@ -39,7 +39,7 @@ adds the inspection API:
 ```python
 sum_until(100)  # behaves exactly like the plain function
 sum_until.history  # ExecutionHistory of the last call
-sum_until.flowchart()  # FlowGraph         -> NotImplementedError (stub)
+graph = sum_until.flowchart()  # FlowGraph (entry/exit, branches, loops)
 sum_until.complexity()  # ComplexityResult  -> NotImplementedError (stub)
 sum_until.to_latex()  # str               -> NotImplementedError (stub)
 sum_until.report("o.html")  # str             -> NotImplementedError (stub)
@@ -81,7 +81,7 @@ except DalilError as exc:
 ## Status
 
 The tracer layer is implemented: `Tracer` records `LineEvent`s into an
-`ExecutionHistory` and always restores `sys.settrace`. The flowchart,
-complexity, report and LaTeX layers are still skeletons: their models
-(`Node`, `Edge`, `FlowGraph`, `ComplexityResult`) are real, their
-functions raise `NotImplementedError`.
+`ExecutionHistory` and always restores `sys.settrace`. `flowchart.build_flowgraph`
+is implemented (AST to `FlowGraph` with deterministic entry/exit/branches/loops).
+The remaining layers (`to_dot`/`to_mermaid`, complexity, report, LaTeX) are still
+skeletons and raise `NotImplementedError`.
