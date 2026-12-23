@@ -2,9 +2,11 @@
 
 The function below keeps its exact original behavior; the inspection
 methods (``history``, ``flowchart``, ``complexity``, ``to_latex``,
-``report``) delegate to the layer modules and currently raise
-``NotImplementedError`` because the layers are still stubs.
+``report``) delegate to the layer modules. ``history`` works today,
+the other layers still raise ``NotImplementedError``.
 """
+
+from collections.abc import Callable
 
 import dalil
 
@@ -28,14 +30,15 @@ def main() -> None:
     print(f"fibonacci(10) = {fibonacci(10)}")
     print(f"name preserved: {fibonacci.__name__}")
 
-    # 2. The inspection API (stubs for now).
-    for label, call in [
+    # 2. The inspection API (history works, the rest are stubs).
+    calls: list[tuple[str, Callable[[], object]]] = [
         ("history", lambda: fibonacci.history),
         ("flowchart", fibonacci.flowchart),
         ("complexity", fibonacci.complexity),
         ("to_latex", fibonacci.to_latex),
         ("report", lambda: fibonacci.report("fibonacci.html")),
-    ]:
+    ]
+    for label, call in calls:
         try:
             print(f"{label}: {call()}")
         except NotImplementedError as exc:

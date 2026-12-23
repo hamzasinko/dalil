@@ -38,7 +38,7 @@ adds the inspection API:
 
 ```python
 sum_until(100)  # behaves exactly like the plain function
-sum_until.history  # ExecutionHistory  -> NotImplementedError (stub)
+sum_until.history  # ExecutionHistory of the last call
 sum_until.flowchart()  # FlowGraph         -> NotImplementedError (stub)
 sum_until.complexity()  # ComplexityResult  -> NotImplementedError (stub)
 sum_until.to_latex()  # str               -> NotImplementedError (stub)
@@ -60,8 +60,8 @@ history = tracer.ExecutionHistory(function="func")
 event = tracer.LineEvent(lineno=4, event="line", locals_snapshot={"x": 1})
 history.add(event)
 
-with tracer.Tracer(func):  # NotImplementedError (stub)
-    ...
+with tracer.Tracer(func) as tr:  # records one event per line
+    func(...)
 
 report.generate_report(history, graph, result, "out/report.html")
 algorithm = latex.to_latex(func)
@@ -80,6 +80,8 @@ except DalilError as exc:
 
 ## Status
 
-Every layer is currently a skeleton: the models (`LineEvent`,
-`ExecutionHistory`, `Node`, `Edge`, `FlowGraph`, `ComplexityResult`) are
-real, the functions raise `NotImplementedError`.
+The tracer layer is implemented: `Tracer` records `LineEvent`s into an
+`ExecutionHistory` and always restores `sys.settrace`. The flowchart,
+complexity, report and LaTeX layers are still skeletons: their models
+(`Node`, `Edge`, `FlowGraph`, `ComplexityResult`) are real, their
+functions raise `NotImplementedError`.

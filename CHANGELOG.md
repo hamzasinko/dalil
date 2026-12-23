@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Tracer layer: `Tracer` records one `LineEvent` per executed line (with a
+  locals snapshot) into an `ExecutionHistory`, supports a memory-bounded
+  history via `max_events`, and always restores `sys.settrace` (exception,
+  thread, nested tracers).
+- `TracedFunction.history` returns the execution history of the last call
+  instead of raising `NotImplementedError`.
 - Project skeleton with `src/` layout, `py.typed` and shared type aliases
   (`dalil._types`).
 - Public `dalil.trace` decorator supporting `@trace` and `@trace(...)`,

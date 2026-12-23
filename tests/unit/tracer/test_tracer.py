@@ -1,6 +1,8 @@
-"""Nominal tests for the tracer public API: models and stubs."""
+"""Nominal tests for the tracer public API: models, window and hooks."""
 
+import sys
 from dataclasses import FrozenInstanceError
+from types import FrameType
 
 import pytest
 from hypothesis import given
@@ -76,17 +78,23 @@ def test_tracer_initializes_an_empty_history() -> None:
     assert tracer.history.events == []
 
 
-def test_tracer_enter_is_not_implemented() -> None:
+def test_tracer_enter_returns_self_and_installs_a_hook() -> None:
     tracer = Tracer(samples.fibonacci)
-    with pytest.raises(NotImplementedError, match="not implemented yet"):
-        with tracer:
-            pass
+    previous = sys.gettrace()
+    with tracer as entered:
+        assert entered is tracer
+        # le hook tourne pendant le bloc...
+        assert sys.gettrace() is not previous
+    # ...et il est bien rendu à la sortie
+    assert sys.gettrace() is previous
 
 
-def test_tracer_exit_is_not_implemented() -> None:
+def test_tracer_exit_without_enter_is_harmless() -> None:
+    # cas limite : on n'a jamais ouvert la fenêtre, rien à restaurer
+    previous = sys.gettrace()
     tracer = Tracer(samples.fibonacci)
-    with pytest.raises(NotImplementedError, match="not implemented yet"):
-        tracer.__exit__(None, None, None)
+    assert tracer.__exit__(None, None, None) is False
+    assert sys.gettrace() is previous
 
 
 @given(st.dictionaries(st.text(max_size=5), st.integers(), max_size=5))
@@ -95,7 +103,6 @@ def test_line_event_stores_the_given_snapshot(data: dict[str, object]) -> None:
     assert event.locals_snapshot == data
 
 
-@pytest.mark.xfail(strict=True, reason="not implemented yet")
 def test_tracer_collects_line_events() -> None:
     with Tracer(samples.fibonacci) as tracer:
         samples.fibonacci(5)
@@ -103,9 +110,102 @@ def test_tracer_collects_line_events() -> None:
     assert any(event.event == "line" for event in tracer.history.events)
 
 
-@pytest.mark.xfail(strict=True, reason="not implemented yet")
 def test_tracer_records_locals() -> None:
     with Tracer(samples.fibonacci) as tracer:
         samples.fibonacci(5)
     snapshots = [event.locals_snapshot for event in tracer.history.events]
     assert any("n" in snapshot for snapshot in snapshots)
+
+
+@given(st.integers(min_value=1, max_value=40))
+def test_max_events_caps_the_history(limit: int) -> None:
+    # mémoire bornée : on ne dépasse jamais la limite demandée
+    tracer = Tracer(samples.bubble_sort, max_events=limit)
+    with tracer:
+        samples.bubble_sort([5, 1, 4, 2, 3])
+    assert 0 < len(tracer.history.events) <= limit
+
+
+def test_global_hook_records_only_target_frames() -> None:
+    box: list[FrameType] = []
+
+    def target() -> None:
+        # sys._getframe nous donne la frame sans passer par settrace
+        box.append(sys._getframe())
+
+    target()
+    tracer = Tracer(target)
+    local = tracer._global_trace(box[0], "call", None)
+
+    assert local is not None
+    assert [e.event for e in tracer.history.events] == ["call"]
+    # une frame qui n'appartient pas à target, on la laisse tranquille
+    assert tracer._global_trace(sys._getframe(), "call", None) is None
+    assert len(tracer.history.events) == 1
+
+
+def test_global_hook_returns_none_for_foreign_frames() -> None:
+    tracer = Tracer(samples.fibonacci)
+    # une frame qui n'appartient pas à fibonacci : on ne la prend pas
+    assert tracer._global_trace(sys._getframe(), "call", None) is None
+    assert tracer.history.events == []
+
+
+def test_global_hook_ignores_functions_without_code() -> None:
+    # len n'a pas de __code__ : le hook ne peut rien reconnaître
+    tracer = Tracer(len)
+    assert tracer._global_trace(sys._getframe(), "call", None) is None
+    assert tracer.history.events == []
+
+
+def test_local_hook_records_while_the_window_is_open() -> None:
+    box: list[FrameType] = []
+
+    def target() -> None:
+        box.append(sys._getframe())
+
+    target()
+    tracer = Tracer(target)
+    local = tracer._global_trace(box[0], "call", None)
+    assert local is not None
+
+    tracer._active = True
+    local(box[0], "line", None)
+    local(box[0], "return", None)
+    local(box[0], "call", None)  # un appel n'est pas un événement local
+    tracer._active = False
+    # fenêtre fermée : la frame est rendue, plus d'enregistrement
+    local(box[0], "line", None)
+
+    assert [e.event for e in tracer.history.events] == ["call", "line", "return"]
+
+
+def test_record_stops_at_the_event_cap() -> None:
+    box: list[FrameType] = []
+
+    def target() -> None:
+        box.append(sys._getframe())
+
+    target()
+    tracer = Tracer(target, max_events=1)
+    local = tracer._global_trace(box[0], "call", None)
+    assert local is not None
+
+    tracer._active = True
+    local(box[0], "line", None)
+    tracer._active = False
+
+    # le premier événement passe, tous les suivants sont jetés
+    assert [e.event for e in tracer.history.events] == ["call"]
+
+
+def test_exit_restores_the_saved_hook_when_called_directly() -> None:
+    # même sans bloc with, __exit__ rend l'hook enregistré à l'identique
+    previous = sys.gettrace()
+    tracer = Tracer(samples.fibonacci)
+    tracer._active = True
+    tracer._previous = previous
+    assert tracer.__exit__(None, None, None) is False
+    assert sys.gettrace() is previous
+    assert tracer._previous is None
+    assert tracer._active is False

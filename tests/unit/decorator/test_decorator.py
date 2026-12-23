@@ -133,7 +133,6 @@ def test_binary_search_return_value_is_unchanged(items: list[int], target: int) 
     assert wrapped(items, target) == samples.binary_search(items, target)
 
 
-@pytest.mark.xfail(strict=True, reason="not implemented yet")
 def test_history_returns_execution_history(
     traced_fibonacci: TracedFunction[int],
 ) -> None:
@@ -142,6 +141,14 @@ def test_history_returns_execution_history(
     assert isinstance(history, ExecutionHistory)
     assert history.function == "fibonacci"
     assert history.events
+
+
+def test_history_is_empty_before_any_call() -> None:
+    wrapped = dalil.trace(samples.fibonacci)
+    history = wrapped.history
+    assert isinstance(history, ExecutionHistory)
+    assert history.function == "fibonacci"
+    assert history.events == []
 
 
 @pytest.mark.xfail(strict=True, reason="not implemented yet")
