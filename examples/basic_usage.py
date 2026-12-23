@@ -2,8 +2,9 @@
 
 The function below keeps its exact original behavior; the inspection
 methods (``history``, ``flowchart``, ``complexity``, ``to_latex``,
-``report``) delegate to the layer modules. ``history`` works today,
-the other layers still raise ``NotImplementedError``.
+``report``) delegate to the layer modules. ``history`` and ``flowchart``
+work today (the flowchart also renders to DOT / Mermaid / SVG), the
+other layers still raise ``NotImplementedError``.
 """
 
 from collections.abc import Callable
@@ -30,7 +31,7 @@ def main() -> None:
     print(f"fibonacci(10) = {fibonacci(10)}")
     print(f"name preserved: {fibonacci.__name__}")
 
-    # 2. The inspection API (history works, the rest are stubs).
+    # 2. The inspection API (history + flowchart work, the rest are stubs).
     calls: list[tuple[str, Callable[[], object]]] = [
         ("history", lambda: fibonacci.history),
         ("flowchart", fibonacci.flowchart),

@@ -23,8 +23,8 @@ def binary_search(items, target): ...
 
 ## Project status
 
-Early skeleton: the public API is defined, implementations raise
-`NotImplementedError`.
+Early skeleton: tracing, the flowchart graph model and its DOT / Mermaid / SVG
+renderers are implemented; the remaining layers raise `NotImplementedError`.
 
 ## Next steps
 
