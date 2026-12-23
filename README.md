@@ -28,8 +28,8 @@ in a course, a paper, or a pull request.
 | # | Feature | Status |
 |---|---------|--------|
 | 1 | `@trace` decorator that never changes behavior | 🚧 skeleton |
-| 2 | Flowchart from the AST (DOT / Mermaid) | 📋 planned |
-| 3 | SVG rendering via the optional `graphviz` extra | 📋 planned |
+| 2 | Flowchart from the AST (DOT / Mermaid) | ✅ |
+| 3 | SVG rendering via the optional `graphviz` extra | ✅ |
 | 4 | Line-by-line execution trace (variables, branches, returns) | ✅ |
 | 5 | Time / space complexity estimation | 📋 planned |
 | 6 | Standalone HTML report (Jinja2) | 📋 planned |
@@ -68,15 +68,17 @@ def binary_search(items: list[int], target: int) -> int:
 
 
 binary_search([1, 3, 5, 7], 5)  # behaves exactly like the plain function
-binary_search.flowchart()  # -> FlowGraph       (planned)
+binary_search.history  # -> ExecutionHistory
+binary_search.flowchart()  # -> FlowGraph
+# to_dot(graph) / to_mermaid(graph) / to_svg(graph) live in dalil.flowchart
 binary_search.complexity()  # -> ComplexityResult (planned)
 binary_search.to_latex()  # -> LaTeX source     (planned)
 binary_search.report("out.html")  # -> HTML report      (planned)
-binary_search.history  # -> ExecutionHistory (planned)
 ```
 
-> **Status**: the public API is defined; the layers are still stubs that raise
-> `NotImplementedError`. See the [roadmap](#roadmap).
+> **Status**: tracing, the flowchart graph model and the DOT / Mermaid / SVG
+> renderers work. The complexity, LaTeX and report layers are still stubs that
+> raise `NotImplementedError`. See the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -118,8 +120,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
 
 - [x] Project skeleton, packaging, CI, docs scaffolding
 - [x] Public decorator API (`@trace`, wrapped inspection methods)
-- [ ] AST to flowchart graph model + DOT / Mermaid output
-- [ ] SVG rendering (optional `graphviz` extra)
+- [x] AST to flowchart graph model + DOT / Mermaid output
+- [x] SVG rendering (optional `graphviz` extra)
 - [ ] Execution tracer with safe `sys.settrace` handling
 - [ ] Complexity estimation (loops, nesting, recursion)
 - [ ] HTML report with Jinja2 templates
