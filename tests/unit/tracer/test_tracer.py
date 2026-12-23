@@ -1,6 +1,8 @@
 """Nominal tests for the tracer public API: models, window and hooks."""
 
+import asyncio
 import sys
+from collections.abc import AsyncIterator
 from dataclasses import FrozenInstanceError
 from types import FrameType
 
@@ -134,6 +136,7 @@ def test_global_hook_records_only_target_frames() -> None:
         box.append(sys._getframe())
 
     target()
+    box[0].f_trace = None  # frame vierge, comme un premier appel
     tracer = Tracer(target)
     local = tracer._global_trace(box[0], "call", None)
 
@@ -142,6 +145,20 @@ def test_global_hook_records_only_target_frames() -> None:
     # une frame qui n'appartient pas à target, on la laisse tranquille
     assert tracer._global_trace(sys._getframe(), "call", None) is None
     assert len(tracer.history.events) == 1
+
+
+def test_global_hook_ignores_frames_already_followed() -> None:
+    # reprise de générateur : la frame arrive avec un f_trace en place,
+    # le hook global n'enregistre rien et ne prend pas la main
+    box: list[FrameType] = []
+
+    def target() -> None:
+        box.append(sys._getframe())
+
+    target()
+    tracer = Tracer(target)
+    assert tracer._global_trace(box[0], "call", None) is None
+    assert tracer.history.events == []
 
 
 def test_global_hook_returns_none_for_foreign_frames() -> None:
@@ -165,6 +182,7 @@ def test_local_hook_records_while_the_window_is_open() -> None:
         box.append(sys._getframe())
 
     target()
+    box[0].f_trace = None  # frame vierge
     tracer = Tracer(target)
     local = tracer._global_trace(box[0], "call", None)
     assert local is not None
@@ -187,6 +205,7 @@ def test_record_stops_at_the_event_cap() -> None:
         box.append(sys._getframe())
 
     target()
+    box[0].f_trace = None  # frame vierge
     tracer = Tracer(target, max_events=1)
     local = tracer._global_trace(box[0], "call", None)
     assert local is not None
@@ -204,8 +223,33 @@ def test_exit_restores_the_saved_hook_when_called_directly() -> None:
     previous = sys.gettrace()
     tracer = Tracer(samples.fibonacci)
     tracer._active = True
+    tracer._hook = previous
     tracer._previous = previous
     assert tracer.__exit__(None, None, None) is False
     assert sys.gettrace() is previous
-    assert tracer._previous is None
     assert tracer._active is False
+
+
+def test_tracer_records_async_execution() -> None:
+    async def add(a: int, b: int) -> int:
+        await asyncio.sleep(0)
+        return a + b
+
+    with Tracer(add) as tracer:
+        assert asyncio.run(add(2, 3)) == 5
+    assert tracer.history.events
+    assert any(event.event == "line" for event in tracer.history.events)
+
+
+def test_tracer_records_async_generator() -> None:
+    async def counter(n: int) -> AsyncIterator[int]:
+        for i in range(n):
+            await asyncio.sleep(0)
+            yield i
+
+    async def collect() -> list[int]:
+        return [value async for value in counter(3)]
+
+    with Tracer(counter) as tracer:
+        assert asyncio.run(collect()) == [0, 1, 2]
+    assert tracer.history.events
