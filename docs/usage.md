@@ -33,6 +33,15 @@ Called form:
 def parse(text: str) -> dict: ...
 ```
 
+Coroutine and generator functions are supported too: the history is
+recorded while the coroutine is awaited, or while the generator is
+iterated.
+
+```python
+@dalil.trace
+async def fetch(url: str) -> str: ...
+```
+
 The wrapper keeps the original behavior, return value and metadata, and
 adds the inspection API:
 

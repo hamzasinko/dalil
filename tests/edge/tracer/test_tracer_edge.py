@@ -1,5 +1,6 @@
 """Edge-case tests for the tracer layer: model independence and robustness."""
 
+import asyncio
 import sys
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -127,3 +128,30 @@ def test_event_counts_match_appended_batches(lines: list[int]) -> None:
     for lineno in lines:
         history.add(LineEvent(lineno=lineno, event="line"))
     assert [event.lineno for event in history.events] == lines
+
+
+def test_settrace_restored_after_async_exception() -> None:
+    previous = sys.gettrace()
+
+    async def boom() -> None:
+        raise ValueError("nope")
+
+    with pytest.raises(ValueError, match="nope"):
+        with Tracer(boom):
+            asyncio.run(boom())
+    assert sys.gettrace() is previous
+
+
+def test_concurrent_tracers_stay_isolated() -> None:
+    def work(index: int) -> tuple[int, int]:
+        with Tracer(samples.fibonacci) as tracer:
+            samples.fibonacci(4)
+        return index, len(tracer.history.events)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(work, range(8)))
+    counts = [count for _, count in results]
+    # même fonction, même entrée : tous les historiques ont la même taille
+    assert len(set(counts)) == 1
+    assert counts[0] > 0
+    assert sorted(index for index, _ in results) == list(range(8))
