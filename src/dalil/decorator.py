@@ -28,7 +28,7 @@ from dalil.complexity import ComplexityResult, estimate
 from dalil.flowchart import FlowGraph, build_flowgraph
 from dalil.latex import to_latex
 from dalil.report import generate_report
-from dalil.tracer import ExecutionHistory
+from dalil.tracer import ExecutionHistory, Tracer
 
 __all__ = ["trace", "TracedFunction"]
 
@@ -39,8 +39,8 @@ class TracedFunction(Generic[_R]):
     """Wrapper returned by :func:`dalil.trace`.
 
     Calling the wrapper behaves exactly like calling the original
-    function; the inspection methods are stubs that delegate to the
-    layer modules.
+    function and records its execution; the inspection methods
+    delegate to the layer modules, some of which are still stubs.
 
     Args:
         func: The original function being wrapped.
@@ -81,10 +81,17 @@ class TracedFunction(Generic[_R]):
         self._report = report
         self._latex = latex
         self._options: dict[str, Any] = dict(options or {})
+        self._history = ExecutionHistory(
+            function=getattr(func, "__qualname__", "<unknown>")
+        )
         update_wrapper(self, func)
 
     def __call__(self, *args: Any, **kwargs: Any) -> _R:
-        """Call the wrapped function unchanged.
+        """Call the wrapped function and record the execution.
+
+        The behavior, return value and exceptions are strictly those
+        of the original function; the only side effect is a refreshed
+        :attr:`history`.
 
         Args:
             *args: Positional arguments forwarded to the function.
@@ -93,7 +100,14 @@ class TracedFunction(Generic[_R]):
         Returns:
             Whatever the original function returns.
         """
-        return self._func(*args, **kwargs)
+        tracer = Tracer(self._func)
+        try:
+            with tracer:
+                result = self._func(*args, **kwargs)
+        finally:
+            # l'historique est gardé même quand la fonction lève
+            self._history = tracer.history
+        return result
 
     def __get__(
         self, instance: Optional[object], owner: Optional[type] = None
@@ -119,15 +133,13 @@ class TracedFunction(Generic[_R]):
 
     @property
     def history(self) -> ExecutionHistory:
-        """Execution history of the traced calls.
+        """Execution history recorded during the last call.
 
-        Raises:
-            NotImplementedError: Always; the tracer is a stub.
+        Returns:
+            The history of the most recent call; empty as long as the
+            function has never been called.
         """
-        raise NotImplementedError(
-            "TracedFunction.history is not implemented yet: the tracer is a "
-            "project skeleton."
-        )
+        return self._history
 
     def flowchart(self) -> FlowGraph:
         """Flowchart graph of the wrapped function.

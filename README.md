@@ -30,7 +30,7 @@ in a course, a paper, or a pull request.
 | 1 | `@trace` decorator that never changes behavior | 🚧 skeleton |
 | 2 | Flowchart from the AST (DOT / Mermaid) | 📋 planned |
 | 3 | SVG rendering via the optional `graphviz` extra | 📋 planned |
-| 4 | Line-by-line execution trace (variables, branches, returns) | 📋 planned |
+| 4 | Line-by-line execution trace (variables, branches, returns) | ✅ |
 | 5 | Time / space complexity estimation | 📋 planned |
 | 6 | Standalone HTML report (Jinja2) | 📋 planned |
 | 7 | LaTeX export (`algorithm2e` / `algorithmicx`) and rich CLI output | 📋 planned |

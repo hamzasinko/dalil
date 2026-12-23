@@ -1,6 +1,7 @@
-"""Edge-case tests for the tracer layer: model independence and stubs."""
+"""Edge-case tests for the tracer layer: model independence and robustness."""
 
 import sys
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import FrozenInstanceError
 
@@ -44,14 +45,80 @@ def test_concurrent_history_appends_stay_isolated() -> None:
     assert counts == [10] * 32
 
 
-def test_stub_errors_leave_sys_settrace_untouched() -> None:
+def test_settrace_restored_when_an_exception_escapes() -> None:
     previous = sys.gettrace()
-    for func in (samples.fibonacci, samples.bubble_sort):
-        tracer = Tracer(func)
-        with pytest.raises(NotImplementedError, match="not implemented yet"):
-            with tracer:
-                pass
+    tracer = Tracer(samples.fibonacci)
+    with pytest.raises(RuntimeError, match="boom"):
+        with tracer:
+            raise RuntimeError("boom")
+    # l'exception sort, mais le hook precedent est rendu quand meme
     assert sys.gettrace() is previous
+    assert tracer.history.events == []
+
+
+def test_behavior_and_result_are_unchanged_by_tracing() -> None:
+    plain = samples.bubble_sort([9, 3, 7, 1, 5])
+    with Tracer(samples.bubble_sort) as tracer:
+        traced = samples.bubble_sort([9, 3, 7, 1, 5])
+    assert traced == plain == [1, 3, 5, 7, 9]
+    assert tracer.history.events
+
+
+def test_recursion_records_every_frame() -> None:
+    with Tracer(samples.fibonacci) as tracer:
+        assert samples.fibonacci(5) == 5
+    calls = [e for e in tracer.history.events if e.event == "call"]
+    # fibonacci(5) s'appelle15 fois : chaque frame est enregistree
+    assert len(calls) > 1
+
+
+def test_nested_tracers_restore_in_order() -> None:
+    previous = sys.gettrace()
+    with Tracer(samples.fibonacci) as outer:
+        with Tracer(samples.fibonacci) as inner:
+            samples.fibonacci(3)
+        # sortie de l'interieur : le hook de l'exterieur a repris
+        assert sys.gettrace() is not previous
+        assert inner.history.events
+        # maintenant que l'exterieur est de retour, lui enregistre
+        samples.fibonacci(2)
+    assert sys.gettrace() is previous
+    assert outer.history.events
+
+
+def test_thread_call_restores_its_own_hook() -> None:
+    def work() -> tuple[bool, int]:
+        before = sys.gettrace()
+        with Tracer(samples.fibonacci) as tracer:
+            samples.fibonacci(4)
+        return sys.gettrace() is before, len(tracer.history.events)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: work(), range(4)))
+    for restored, count in results:
+        assert restored
+        assert count > 0
+
+
+def test_builtin_without_code_records_nothing() -> None:
+    # len n'a pas de __code__ : on ne trace pas, mais on ne casse rien
+    previous = sys.gettrace()
+    with Tracer(len) as tracer:
+        assert len([1, 2, 3]) == 3
+    assert tracer.history.events == []
+    assert sys.gettrace() is previous
+
+
+def test_generator_body_is_traced() -> None:
+    def countdown(n: int) -> Iterator[int]:
+        i = 0
+        while i < n:
+            yield i
+            i += 1
+
+    with Tracer(countdown) as tracer:
+        assert list(countdown(3)) == [0, 1, 2]
+    assert any(event.event == "line" for event in tracer.history.events)
 
 
 @given(st.lists(st.integers(min_value=-50, max_value=50), max_size=20))

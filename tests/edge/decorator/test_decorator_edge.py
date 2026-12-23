@@ -254,7 +254,6 @@ def test_sys_settrace_unchanged_after_a_stub_error() -> None:
     previous = sys.gettrace()
     wrapped = dalil.trace(samples.fibonacci)
     calls: list[Callable[[], object]] = [
-        lambda: wrapped.history,
         wrapped.complexity,
         wrapped.to_latex,
         lambda: wrapped.report("out.html"),
@@ -262,6 +261,9 @@ def test_sys_settrace_unchanged_after_a_stub_error() -> None:
     for call in calls:
         with pytest.raises(NotImplementedError):
             call()
+    graph = wrapped.flowchart()
+    assert graph.nodes
+    assert wrapped.history.events == []  # pas d'appel, pas d'historique
     assert sys.gettrace() is previous
 
 
