@@ -144,13 +144,14 @@ def test_history_returns_execution_history(
     assert history.events
 
 
-@pytest.mark.xfail(strict=True, reason="not implemented yet")
 def test_flowchart_returns_flow_graph(
     traced_fibonacci: TracedFunction[int],
 ) -> None:
     graph = traced_fibonacci.flowchart()
     assert isinstance(graph, FlowGraph)
     assert graph.nodes
+    assert sum(node.kind == "entry" for node in graph.nodes) == 1
+    assert sum(node.kind == "exit" for node in graph.nodes) == 1
 
 
 @pytest.mark.xfail(strict=True, reason="not implemented yet")

@@ -39,7 +39,7 @@ adds the inspection API:
 ```python
 sum_until(100)  # behaves exactly like the plain function
 sum_until.history  # ExecutionHistory  -> NotImplementedError (stub)
-sum_until.flowchart()  # FlowGraph         -> NotImplementedError (stub)
+graph = sum_until.flowchart()  # FlowGraph (entry/exit, branches, loops)
 sum_until.complexity()  # ComplexityResult  -> NotImplementedError (stub)
 sum_until.to_latex()  # str               -> NotImplementedError (stub)
 sum_until.report("o.html")  # str             -> NotImplementedError (stub)
@@ -80,6 +80,7 @@ except DalilError as exc:
 
 ## Status
 
-Every layer is currently a skeleton: the models (`LineEvent`,
-`ExecutionHistory`, `Node`, `Edge`, `FlowGraph`, `ComplexityResult`) are
-real, the functions raise `NotImplementedError`.
+The public API and models are in place. `flowchart.build_flowgraph` is
+implemented (AST to `FlowGraph` with deterministic entry/exit/branches/loops).
+The other layers (`to_dot`/`to_mermaid`, tracer, complexity, report, LaTeX)
+still raise `NotImplementedError`.

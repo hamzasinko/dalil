@@ -255,7 +255,6 @@ def test_sys_settrace_unchanged_after_a_stub_error() -> None:
     wrapped = dalil.trace(samples.fibonacci)
     calls: list[Callable[[], object]] = [
         lambda: wrapped.history,
-        wrapped.flowchart,
         wrapped.complexity,
         wrapped.to_latex,
         lambda: wrapped.report("out.html"),
