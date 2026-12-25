@@ -32,5 +32,8 @@ src/dalil/
 1. `decorator.trace` captures the function metadata.
 2. `flowchart` builds the static graph from the AST (`build_flowgraph` returns a deterministic `FlowGraph` with unique entry/exit and control-flow edges).
 3. `tracer` records execution events while the function runs.
-4. `complexity` estimates time / space from the AST.
+4. `complexity` estimates time / auxiliary space from the AST (static
+   heuristics: loop nesting, halving patterns, early exits, self-recursion,
+   and heap-growing data structures/comprehensions) and returns a
+   `ComplexityResult`.
 5. `report` and `latex` render the collected results.

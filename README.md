@@ -69,14 +69,13 @@ def binary_search(items: list[int], target: int) -> int:
 
 binary_search([1, 3, 5, 7], 5)  # behaves exactly like the plain function
 binary_search.flowchart()  # -> FlowGraph       (planned)
-binary_search.complexity()  # -> ComplexityResult (planned)
+binary_search.complexity()  # -> ComplexityResult
 binary_search.to_latex()  # -> LaTeX source     (planned)
 binary_search.report("out.html")  # -> HTML report      (planned)
 binary_search.history  # -> ExecutionHistory (planned)
 ```
 
-> **Status**: the public API is defined; the layers are still stubs that raise
-> `NotImplementedError`. See the [roadmap](#roadmap).
+> **Status**: tracer and flowchart (core) are implemented; complexity estimation is implemented as an AST heuristic; remaining layers (renderers/report/latex) are stubs. See the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -118,10 +117,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
 
 - [x] Project skeleton, packaging, CI, docs scaffolding
 - [x] Public decorator API (`@trace`, wrapped inspection methods)
+- [x] Static time and auxiliary-space complexity estimation
+  (`complexity.estimate`, AST heuristic)
 - [ ] AST to flowchart graph model + DOT / Mermaid output
 - [ ] SVG rendering (optional `graphviz` extra)
 - [ ] Execution tracer with safe `sys.settrace` handling
-- [ ] Complexity estimation (loops, nesting, recursion)
+- [x] Complexity estimation (loops, nesting, recursion, early exits, data structures)
 - [ ] HTML report with Jinja2 templates
 - [ ] LaTeX export (`algorithm2e` / `algorithmicx`)
 - [ ] Rich CLI output (optional `cli` extra)

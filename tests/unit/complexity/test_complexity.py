@@ -1,4 +1,4 @@
-"""Nominal tests for the complexity public API: model and stub."""
+"""Nominal tests for the complexity public API."""
 
 from dataclasses import FrozenInstanceError
 
@@ -30,28 +30,39 @@ def test_complexity_result_is_frozen() -> None:
         result.time = "O(n)"  # type: ignore[misc]
 
 
-def test_estimate_is_not_implemented() -> None:
-    with pytest.raises(NotImplementedError, match="not implemented yet"):
-        estimate(samples.linear_sum)
+def test_estimate_constant_time() -> None:
+    def identity(x: int) -> int:
+        """Return ``x`` unchanged."""
+        return x
+
+    result = estimate(identity)
+    assert result.time == "O(1)"
+    assert result.space == "O(1)"
 
 
-@pytest.mark.xfail(strict=True, reason="not implemented yet")
 def test_estimate_detects_linear_time() -> None:
     result = estimate(samples.linear_sum)
     assert result.time == "O(n)"
     assert result.space == "O(1)"
 
 
-@pytest.mark.xfail(strict=True, reason="not implemented yet")
-def test_estimate_detects_constant_time() -> None:
-    def identity(x: int) -> int:
-        """Return ``x`` unchanged."""
-        return x
-
-    assert estimate(identity).time == "O(1)"
+def test_estimate_detects_quadratic_time() -> None:
+    result = estimate(samples.bubble_sort)
+    assert result.time == "O(n^2)"
+    assert result.space == "O(n)"
 
 
-@pytest.mark.xfail(strict=True, reason="not implemented yet")
+def test_estimate_detects_logarithmic_time() -> None:
+    result = estimate(samples.binary_search)
+    assert result.time == "O(log n)"
+
+
+def test_estimate_detects_recursion() -> None:
+    result = estimate(samples.fibonacci)
+    assert result.time in {"O(n)", "O(2^n)"}
+    assert result.space == "O(n)"
+
+
 def test_estimate_explanation_mentions_the_dominant_construct() -> None:
     result = estimate(samples.bubble_sort)
     assert "loop" in result.explanation.lower()

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Complexity 0.4.0: AST-based time and auxiliary-space estimates now account
+  for loop nesting, halving patterns, recursion, early loop exits, and
+  heap-growing data structures/comprehensions; explanations justify the
+  returned Big-O notation.
 - Tracer layer: `Tracer` records one `LineEvent` per executed line (with a
   locals snapshot) into an `ExecutionHistory`, supports a memory-bounded
   history via `max_events`, and always restores `sys.settrace` (exception,
@@ -20,10 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Public `dalil.trace` decorator supporting `@trace` and `@trace(...)`,
   preserving behavior, return value and metadata via `functools.update_wrapper`.
 - `TracedFunction` wrapper exposing `.history`, `.flowchart()`,
-  `.complexity()`, `.to_latex()` and `.report(path)` (layers are stubs).
-- Tracer models: `LineEvent`, `ExecutionHistory`, `Tracer` context manager.
-- Flowchart models: `Node`, `Edge`, `FlowGraph`, `build_flowgraph`.
-- Complexity model: `ComplexityResult` and `estimate`.
+  `.complexity()`, `.to_latex()` and `.report(path)`.
+- Tracer: `LineEvent`, `ExecutionHistory`, `Tracer` context manager (line-by-line tracing).
+- Flowchart: `Node`, `Edge`, `FlowGraph`, `build_flowgraph` (AST -> graph).
+- Complexity: `ComplexityResult` and `estimate` (static AST heuristic: loop nesting, halving patterns, self-recursion).
 - Report layer: `generate_report` and a minimal Jinja2 template
   (`report/templates/report.html.j2`).
 - LaTeX layer: `to_latex` stub.
@@ -40,8 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] - Unreleased
 
-Initial development version. The public API is defined; the flowchart,
-tracer, complexity, report and LaTeX layers raise `NotImplementedError`.
+Initial development version. The public API is defined; tracer and flowchart
+core are implemented, complexity estimation is implemented as a static AST
+heuristic, and the remaining report/LaTeX layers raise `NotImplementedError`.
 
 [Unreleased]: https://github.com/hamzasinko/dalil/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/hamzasinko/dalil/releases/tag/v0.1.0
