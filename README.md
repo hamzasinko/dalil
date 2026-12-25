@@ -117,11 +117,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
 
 - [x] Project skeleton, packaging, CI, docs scaffolding
 - [x] Public decorator API (`@trace`, wrapped inspection methods)
-- [x] Static complexity estimation (`complexity.estimate`, AST heuristic)
+- [x] Static time and auxiliary-space complexity estimation
+  (`complexity.estimate`, AST heuristic)
 - [ ] AST to flowchart graph model + DOT / Mermaid output
 - [ ] SVG rendering (optional `graphviz` extra)
 - [ ] Execution tracer with safe `sys.settrace` handling
-- [ ] Complexity estimation (loops, nesting, recursion)
+- [x] Complexity estimation (loops, nesting, recursion, early exits, data structures)
 - [ ] HTML report with Jinja2 templates
 - [ ] LaTeX export (`algorithm2e` / `algorithmicx`)
 - [ ] Rich CLI output (optional `cli` extra)

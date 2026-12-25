@@ -86,5 +86,11 @@ The tracer layer is implemented: `Tracer` records `LineEvent`s into an
 `ExecutionHistory` and always restores `sys.settrace`. `flowchart.build_flowgraph`
 is implemented (AST to `FlowGraph` with deterministic entry/exit/branches/loops).
 `complexity.estimate` is implemented as a static AST heuristic (loop nesting,
-halving patterns, self-recursion). The remaining layers (`to_dot`/`to_mermaid`,
+halving patterns, early exits, self-recursion, and auxiliary data structures).
+Time and space estimates are structural heuristics, not runtime measurements:
+loop nesting justifies polynomial time classes, halving patterns justify
+`O(log n)`, recursion justifies `O(n)` or branching-recursion estimates, and
+comprehensions/construction calls justify auxiliary-space estimates. The
+explanation returned by `ComplexityResult` identifies the AST structures used.
+The remaining layers (`to_dot`/`to_mermaid`,
 report, LaTeX) are still skeletons and raise `NotImplementedError`.

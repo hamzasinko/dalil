@@ -49,6 +49,7 @@ def test_estimate_detects_linear_time() -> None:
 def test_estimate_detects_quadratic_time() -> None:
     result = estimate(samples.bubble_sort)
     assert result.time == "O(n^2)"
+    assert result.space == "O(n)"
 
 
 def test_estimate_detects_logarithmic_time() -> None:

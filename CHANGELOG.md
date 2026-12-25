@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Complexity 0.4.0: AST-based time and auxiliary-space estimates now account
+  for loop nesting, halving patterns, recursion, early loop exits, and
+  heap-growing data structures/comprehensions; explanations justify the
+  returned Big-O notation.
 - Tracer layer: `Tracer` records one `LineEvent` per executed line (with a
   locals snapshot) into an `ExecutionHistory`, supports a memory-bounded
   history via `max_events`, and always restores `sys.settrace` (exception,

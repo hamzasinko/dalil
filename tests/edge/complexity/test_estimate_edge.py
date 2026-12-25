@@ -82,6 +82,39 @@ async def _async_linear(n: int) -> int:
     return total
 
 
+def _linear_search(items: list[int], target: int) -> int:
+    for index, item in enumerate(items):
+        if item == target:
+            return index
+    return -1
+
+
+def _loop_with_break(items: list[int]) -> int:
+    for item in items:
+        if item < 0:
+            break
+    return 0
+
+
+def _list_comprehension(n: int) -> list[int]:
+    return [i * 2 for i in range(n)]
+
+
+def _nested_list_comprehension(n: int) -> list[list[int]]:
+    return [[i + j for j in range(n)] for i in range(n)]
+
+
+def _triple_list_comprehension(n: int) -> list[list[list[int]]]:
+    return [[[i + j + k for k in range(n)] for j in range(n)] for i in range(n)]
+
+
+def _grown_by_append(n: int) -> list[int]:
+    values: list[int] = []
+    for i in range(n):
+        values.append(i)
+    return values
+
+
 def test_empty_function_is_constant() -> None:
     result = estimate(_empty)
     assert result.time == "O(1)"
@@ -133,6 +166,38 @@ def test_nested_loop_with_halving_pattern() -> None:
 def test_async_function_supported() -> None:
     result = estimate(_async_linear)
     assert result.time == "O(n)"
+
+
+def test_loop_early_return_is_reported() -> None:
+    result = estimate(_linear_search)
+    assert result.time == "O(n)"
+    assert "early exit" in result.explanation.lower()
+
+
+def test_loop_break_is_reported() -> None:
+    result = estimate(_loop_with_break)
+    assert result.time == "O(n)"
+    assert "early exit" in result.explanation.lower()
+
+
+def test_list_comprehension_uses_linear_space() -> None:
+    result = estimate(_list_comprehension)
+    assert result.space == "O(n)"
+
+
+def test_nested_list_comprehension_uses_quadratic_space() -> None:
+    result = estimate(_nested_list_comprehension)
+    assert result.space == "O(n^2)"
+
+
+def test_triple_list_comprehension_uses_cubic_space() -> None:
+    result = estimate(_triple_list_comprehension)
+    assert result.space == "O(n^3)"
+
+
+def test_append_indicates_linear_space() -> None:
+    result = estimate(_grown_by_append)
+    assert result.space == "O(n)"
 
 
 def test_lambda_is_constant() -> None:

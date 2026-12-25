@@ -45,6 +45,27 @@ class ComplexityResult:
 _LOOP_NODES = (ast.For, ast.AsyncFor, ast.While)
 
 
+def _has_early_exit(statements: list[ast.stmt]) -> bool:
+    """Return whether a loop body can exit before normal loop completion."""
+    for statement in statements:
+        if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            continue
+        if isinstance(statement, ast.Break):
+            return True
+        if isinstance(statement, ast.Return):
+            return True
+        if isinstance(statement, _LOOP_NODES):
+            if _has_early_exit(list(statement.body)):
+                return True
+            if _has_early_exit(list(getattr(statement, "orelse", []))):
+                return True
+            continue
+        for block in _collect_child_blocks(statement):
+            if _has_early_exit(block):
+                return True
+    return False
+
+
 def _is_two_const(node: ast.AST) -> bool:
     """Return whether ``node`` is the constant 2."""
     return isinstance(node, ast.Constant) and node.value == 2
@@ -173,6 +194,8 @@ def _loop_depth(
                 state["recursion_in_loop"] = True
 
         if isinstance(stmt, _LOOP_NODES):
+            if _has_early_exit(list(stmt.body)):
+                state["early_exit"] = True
             body_depth = _loop_depth(list(stmt.body), func_name, True, state)
             orelse_depth = _loop_depth(
                 list(getattr(stmt, "orelse", [])), func_name, in_loop, state
@@ -213,17 +236,60 @@ def _time_from_depth(depth: int) -> ComplexityClass:
     return "O(n^3)"
 
 
-def _space_from_result(recursive: bool) -> ComplexityClass:
-    """Estimate space complexity from the detected structure.
+def _comprehension_depth(node: ast.AST) -> int:
+    """Return the maximum comprehension nesting depth below ``node``."""
+    if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp)):
+        nested_depth = max(
+            (
+                _comprehension_depth(child)
+                for child in ast.walk(node)
+                if child is not node
+                and isinstance(child, (ast.ListComp, ast.SetComp, ast.DictComp))
+            ),
+            default=0,
+        )
+        return 1 + nested_depth
+    return 0
 
-    Args:
-        recursive: Whether the function calls itself.
 
-    Returns:
-        The estimated space complexity.
-    """
+def _space_from_ast(
+    func_def: ast.FunctionDef | ast.AsyncFunctionDef,
+    recursive: bool,
+) -> ComplexityClass:
+    """Estimate auxiliary space from recursion and heap data structures."""
     if recursive:
-        # conservative: recursion depth may grow linearly
+        return "O(n)"
+
+    max_comprehension_depth = 0
+    has_linear_allocation = False
+    for node in ast.walk(func_def):
+        if isinstance(
+            node,
+            (ast.ListComp, ast.SetComp, ast.DictComp),
+        ):
+            depth = _comprehension_depth(node)
+            max_comprehension_depth = max(max_comprehension_depth, depth)
+
+        if isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Name) and node.func.id in {
+                "list",
+                "tuple",
+                "set",
+                "dict",
+            }:
+                has_linear_allocation = True
+            elif isinstance(node.func, ast.Attribute) and node.func.attr in {
+                "append",
+                "extend",
+                "insert",
+            }:
+                has_linear_allocation = True
+
+    if max_comprehension_depth >= 3:
+        return "O(n^3)"
+    if max_comprehension_depth == 2:
+        return "O(n^2)"
+    if max_comprehension_depth == 1 or has_linear_allocation:
         return "O(n)"
     return "O(1)"
 
@@ -315,12 +381,14 @@ def estimate(func: FuncT) -> ComplexityResult:
         "recursive_calls": 0,
         "recursion_in_loop": False,
         "log_loop": False,
+        "early_exit": False,
     }
     depth = _loop_depth(list(func_def.body), func_def.name, False, state)
     recursive = bool(state["recursive"])
     recursive_calls = int(state["recursive_calls"])
     log_loop = bool(state["log_loop"])
     recursion_in_loop = bool(state["recursion_in_loop"])
+    early_exit = bool(state["early_exit"])
 
     reasons: list[str] = []
     if depth == 1:
@@ -330,6 +398,9 @@ def estimate(func: FuncT) -> ComplexityResult:
 
     if log_loop:
         reasons.append("a halving loop pattern (logarithmic progression)")
+
+    if early_exit:
+        reasons.append("an early exit in a loop")
 
     if recursive:
         if recursive_calls > 1:
@@ -359,7 +430,7 @@ def estimate(func: FuncT) -> ComplexityResult:
     else:
         time = _time_from_depth(depth)
 
-    space = _space_from_result(recursive)
+    space = _space_from_ast(func_def, recursive)
 
     if not reasons:
         reasons.append("no loop or recursion detected")
