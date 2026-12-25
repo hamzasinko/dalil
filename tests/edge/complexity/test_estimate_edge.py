@@ -1,0 +1,125 @@
+"""Edge-case tests for static complexity estimation."""
+
+from __future__ import annotations
+
+import pytest
+
+from dalil.complexity import ComplexityResult, estimate
+from dalil.exceptions import ComplexityError, DalilError
+
+
+def _empty() -> None:
+    return None
+
+
+def _if_only(x: int) -> int:
+    if x > 0:
+        return 1
+    return 0
+
+
+def _nested_loops(n: int) -> int:
+    total = 0
+    for i in range(n):
+        for j in range(n):
+            for k in range(n):
+                total += i + j + k
+    return total
+
+
+def _while_halving(n: int) -> int:
+    i = n
+    steps = 0
+    while i > 1:
+        i = i // 2
+        steps += 1
+    return steps
+
+
+def _recursive_linear(n: int) -> int:
+    if n <= 0:
+        return 0
+    return 1 + _recursive_linear(n - 1)
+
+
+def _recursive_branching(n: int) -> int:
+    if n <= 1:
+        return n
+    return _recursive_branching(n - 1) + _recursive_branching(n - 2)
+
+
+def _recursion_in_loop(n: int) -> int:
+    if n <= 0:
+        return 0
+    for _ in range(n):
+        _recursion_in_loop(n - 1)
+    return n
+
+
+async def _async_linear(n: int) -> int:
+    total = 0
+    for i in range(n):
+        total += i
+    return total
+
+
+def test_empty_function_is_constant() -> None:
+    result = estimate(_empty)
+    assert result.time == "O(1)"
+    assert result.space == "O(1)"
+
+
+def test_branch_without_loop_is_constant() -> None:
+    result = estimate(_if_only)
+    assert result.time == "O(1)"
+
+
+def test_nested_loops_detected() -> None:
+    result = estimate(_nested_loops)
+    assert result.time == "O(n^3)"
+    assert "nested loops" in result.explanation.lower() or "3" in result.explanation
+
+
+def test_while_halving_is_logarithmic() -> None:
+    result = estimate(_while_halving)
+    assert result.time == "O(log n)"
+
+
+def test_recursive_linear() -> None:
+    result = estimate(_recursive_linear)
+    assert result.time == "O(n)"
+    assert result.space == "O(n)"
+
+
+def test_recursive_branching() -> None:
+    result = estimate(_recursive_branching)
+    assert result.time == "O(2^n)"
+
+
+def test_recursion_in_loop_is_exponential() -> None:
+    result = estimate(_recursion_in_loop)
+    assert result.time == "O(2^n)"
+
+
+def test_async_function_supported() -> None:
+    result = estimate(_async_linear)
+    assert result.time == "O(n)"
+
+
+def test_lambda_is_constant() -> None:
+    result = estimate(lambda x: x + 1)
+    assert isinstance(result, ComplexityResult)
+    assert result.time == "O(1)"
+
+
+def test_builtin_raises_complexity_error() -> None:
+    with pytest.raises(ComplexityError):
+        estimate(len)
+    with pytest.raises(DalilError):
+        estimate(len)
+
+
+def test_explanation_is_non_empty() -> None:
+    result = estimate(_nested_loops)
+    assert result.explanation
+    assert "AST" in result.explanation or "ast" in result.explanation.lower()

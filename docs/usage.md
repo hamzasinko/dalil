@@ -40,7 +40,8 @@ adds the inspection API:
 sum_until(100)  # behaves exactly like the plain function
 sum_until.history  # ExecutionHistory of the last call
 graph = sum_until.flowchart()  # FlowGraph (entry/exit, branches, loops)
-sum_until.complexity()  # ComplexityResult  -> NotImplementedError (stub)
+result = sum_until.complexity()  # ComplexityResult (static AST heuristic)
+# result.time, result.space, result.explanation
 sum_until.to_latex()  # str               -> NotImplementedError (stub)
 sum_until.report("o.html")  # str             -> NotImplementedError (stub)
 ```
@@ -54,7 +55,8 @@ graph = flowchart.build_flowgraph(func)
 dot = flowchart.to_dot(graph)
 mermaid = flowchart.to_mermaid(graph)
 
-result = complexity.estimate(func)  # ComplexityResult
+result = complexity.estimate(func)  # ComplexityResult (static AST heuristic)
+print(result.time, result.space, result.explanation)
 
 history = tracer.ExecutionHistory(function="func")
 event = tracer.LineEvent(lineno=4, event="line", locals_snapshot={"x": 1})
@@ -83,5 +85,6 @@ except DalilError as exc:
 The tracer layer is implemented: `Tracer` records `LineEvent`s into an
 `ExecutionHistory` and always restores `sys.settrace`. `flowchart.build_flowgraph`
 is implemented (AST to `FlowGraph` with deterministic entry/exit/branches/loops).
-The remaining layers (`to_dot`/`to_mermaid`, complexity, report, LaTeX) are still
-skeletons and raise `NotImplementedError`.
+`complexity.estimate` is implemented as a static AST heuristic (loop nesting,
+halving patterns, self-recursion). The remaining layers (`to_dot`/`to_mermaid`,
+report, LaTeX) are still skeletons and raise `NotImplementedError`.
