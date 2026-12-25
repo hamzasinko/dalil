@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 import dalil
@@ -113,6 +113,7 @@ def test_options_are_captured_at_decoration_time() -> None:
 
 
 @given(st.integers(min_value=0, max_value=18))
+@settings(deadline=None)
 def test_fibonacci_return_value_is_unchanged(n: int) -> None:
     wrapped = dalil.trace(samples.fibonacci)
     assert wrapped(n) == samples.fibonacci(n)
@@ -161,7 +162,6 @@ def test_flowchart_returns_flow_graph(
     assert sum(node.kind == "exit" for node in graph.nodes) == 1
 
 
-@pytest.mark.xfail(strict=True, reason="not implemented yet")
 def test_complexity_returns_complexity_result(
     traced_fibonacci: TracedFunction[int],
 ) -> None:

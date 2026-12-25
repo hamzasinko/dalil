@@ -250,11 +250,10 @@ def test_sys_settrace_unchanged_after_an_exception() -> None:
     assert sys.gettrace() is previous
 
 
-def test_sys_settrace_unchanged_after_a_stub_error() -> None:
+def test_sys_settrace_unchanged_after_stub_errors() -> None:
     previous = sys.gettrace()
     wrapped = dalil.trace(samples.fibonacci)
     calls: list[Callable[[], object]] = [
-        wrapped.complexity,
         wrapped.to_latex,
         lambda: wrapped.report("out.html"),
     ]

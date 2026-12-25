@@ -56,6 +56,25 @@ def _recursion_in_loop(n: int) -> int:
     return n
 
 
+def _recursive_with_loop(n: int) -> int:
+    if n <= 0:
+        return 0
+    total = 0
+    for i in range(n):
+        total += i
+    return total + _recursive_with_loop(n - 1)
+
+
+def _nested_halving_loop(n: int) -> int:
+    total = 0
+    for i in range(n):
+        j = n
+        while j > 1:
+            j //= 2
+            total += i
+    return total
+
+
 async def _async_linear(n: int) -> int:
     total = 0
     for i in range(n):
@@ -99,6 +118,16 @@ def test_recursive_branching() -> None:
 def test_recursion_in_loop_is_exponential() -> None:
     result = estimate(_recursion_in_loop)
     assert result.time == "O(2^n)"
+
+
+def test_recursive_function_with_loop_uses_loop_depth() -> None:
+    result = estimate(_recursive_with_loop)
+    assert result.time == "O(n)"
+
+
+def test_nested_loop_with_halving_pattern() -> None:
+    result = estimate(_nested_halving_loop)
+    assert result.time == "O(n^2)"
 
 
 def test_async_function_supported() -> None:

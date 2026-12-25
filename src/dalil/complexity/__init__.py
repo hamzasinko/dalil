@@ -174,7 +174,9 @@ def _loop_depth(
 
         if isinstance(stmt, _LOOP_NODES):
             body_depth = _loop_depth(list(stmt.body), func_name, True, state)
-            orelse_depth = _loop_depth(list(getattr(stmt, "orelse", [])), func_name, in_loop, state)
+            orelse_depth = _loop_depth(
+                list(getattr(stmt, "orelse", [])), func_name, in_loop, state
+            )
             depth = 1 + body_depth
             if depth > max_depth:
                 max_depth = depth
@@ -226,7 +228,9 @@ def _space_from_result(recursive: bool) -> ComplexityClass:
     return "O(1)"
 
 
-def _get_function_def(func: FuncT) -> ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda:
+def _get_function_def(
+    func: FuncT,
+) -> ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda:
     """Parse and return the function definition AST node.
 
     Args:
@@ -256,19 +260,24 @@ def _get_function_def(func: FuncT) -> ast.FunctionDef | ast.AsyncFunctionDef | a
         ) from exc
 
     name = getattr(func, "__name__", None)
-    for node in module.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name:
-            return node
-    for node in ast.walk(module):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            if name is None or node.name == name:
-                return node
-        if isinstance(node, ast.Lambda) and name == "<lambda>":
-            return node
+    for top_level_node in module.body:
+        if (
+            isinstance(top_level_node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and top_level_node.name == name
+        ):
+            return top_level_node
+    for nested_node in ast.walk(module):
+        if isinstance(nested_node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if name is None or nested_node.name == name:
+                return nested_node
+        if isinstance(nested_node, ast.Lambda) and name == "<lambda>":
+            return nested_node
     # fallback
-    for node in ast.walk(module):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
-            return node
+    for fallback_node in ast.walk(module):
+        if isinstance(
+            fallback_node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
+        ):
+            return fallback_node
     raise ComplexityError(
         f"no function definition found for {getattr(func, '__qualname__', func)!r}"
     )
@@ -296,7 +305,9 @@ def estimate(func: FuncT) -> ComplexityResult:
         return ComplexityResult(
             time="O(1)",
             space="O(1)",
-            explanation="Estimated from AST structure: lambda with no loop or recursion.",
+            explanation=(
+                "Estimated from AST structure: lambda with no loop or recursion."
+            ),
         )
 
     state: dict[str, int | bool] = {
