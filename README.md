@@ -31,7 +31,7 @@ in a course, a paper, or a pull request.
 | 2 | Flowchart from the AST (DOT / Mermaid) | ✅ |
 | 3 | SVG rendering via the optional `graphviz` extra | ✅ |
 | 4 | Line-by-line execution trace (variables, branches, returns) | ✅ |
-| 5 | Time / space complexity estimation | 📋 planned |
+| 5 | Time / space complexity estimation | ✅ |
 | 6 | Standalone HTML report (Jinja2) | 📋 planned |
 | 7 | LaTeX export (`algorithm2e` / `algorithmicx`) and rich CLI output | 📋 planned |
 
@@ -71,14 +71,15 @@ binary_search([1, 3, 5, 7], 5)  # behaves exactly like the plain function
 binary_search.history  # -> ExecutionHistory
 binary_search.flowchart()  # -> FlowGraph
 # to_dot(graph) / to_mermaid(graph) / to_svg(graph) live in dalil.flowchart
-binary_search.complexity()  # -> ComplexityResult (planned)
+binary_search.complexity()  # -> ComplexityResult
 binary_search.to_latex()  # -> LaTeX source     (planned)
 binary_search.report("out.html")  # -> HTML report      (planned)
 ```
 
-> **Status**: tracing, the flowchart graph model and the DOT / Mermaid / SVG
-> renderers work. The complexity, LaTeX and report layers are still stubs that
-> raise `NotImplementedError`. See the [roadmap](#roadmap).
+> **Status**: tracing, the flowchart graph model with DOT / Mermaid / SVG
+> renderers, and AST-based complexity estimation work. The LaTeX and report
+> layers are still stubs that raise `NotImplementedError`. See the
+> [roadmap](#roadmap).
 
 ## Architecture
 
@@ -122,8 +123,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
 - [x] Public decorator API (`@trace`, wrapped inspection methods)
 - [x] AST to flowchart graph model + DOT / Mermaid output
 - [x] SVG rendering (optional `graphviz` extra)
-- [ ] Execution tracer with safe `sys.settrace` handling
-- [ ] Complexity estimation (loops, nesting, recursion)
+- [x] Execution tracer with safe `sys.settrace` handling
+- [x] Complexity estimation (loops, nesting, recursion, early exits, data structures)
 - [ ] HTML report with Jinja2 templates
 - [ ] LaTeX export (`algorithm2e` / `algorithmicx`)
 - [ ] Rich CLI output (optional `cli` extra)
