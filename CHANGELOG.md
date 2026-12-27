@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Interleaved trace windows: tracers opened and closed out of order (two
   generators or coroutines running alternately) no longer leave a dead
   hook installed; `sys.settrace` is always restored to the right owner.
+- Flowchart renderers: `to_dot` and `to_mermaid` render a `FlowGraph` as
+  deterministic DOT / Mermaid source (labels escaped, Mermaid ids sanitized);
+  `to_svg` renders SVG through the optional `graphviz` extra and raises
+  `FlowchartError` when it is missing or fails.
 - `TracedFunction.history` returns the execution history of the last call
   instead of raising `NotImplementedError`.
 - Project skeleton with `src/` layout, `py.typed` and shared type aliases

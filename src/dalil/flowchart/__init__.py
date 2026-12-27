@@ -10,8 +10,9 @@ Attributes:
     Edge: One directed link between two nodes.
     FlowGraph: Container holding every node and edge.
     build_flowgraph: Build a graph model from a function.
-    to_dot: Render a graph model as Graphviz DOT source (stub).
-    to_mermaid: Render a graph model as Mermaid source (stub).
+    to_dot: Render a graph model as Graphviz DOT source.
+    to_mermaid: Render a graph model as Mermaid source.
+    to_svg: Render a graph model as SVG (needs the ``graphviz`` extra).
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ import inspect
 import textwrap
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import cast
 
 from dalil._types import EdgeLabel, FuncT, NodeId
 from dalil.exceptions import FlowchartError
@@ -32,7 +34,34 @@ __all__ = [
     "build_flowgraph",
     "to_dot",
     "to_mermaid",
+    "to_svg",
 ]
+
+# formes choisies selon le genre de noeud pour DOT
+_DOT_SHAPES = {
+    "entry": "oval",
+    "exit": "oval",
+    "decision": "diamond",
+    "statement": "box",
+    "return": "box",
+    "raise": "box",
+}
+
+# mots que Mermaid reserve dans sa grammaire
+_MERMAID_RESERVED = frozenset(
+    {
+        "end",
+        "subgraph",
+        "graph",
+        "flowchart",
+        "click",
+        "class",
+        "classdef",
+        "style",
+        "linkstyle",
+        "default",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -611,8 +640,74 @@ def build_flowgraph(func: FuncT) -> FlowGraph:
     return _FlowBuilder().build_function(func_def)
 
 
+def _dot_escape(text: str) -> str:
+    """Escape ``text`` for a double-quoted DOT string.
+
+    Args:
+        text: Raw label or identifier.
+
+    Returns:
+        The escaped text.
+    """
+    return (
+        text.replace("\\", "\\\\")
+        .replace('"', '\\"')
+        .replace("\r\n", "\\n")
+        .replace("\n", "\\n")
+        .replace("\r", "\\n")
+    )
+
+
+def _mermaid_escape(text: str) -> str:
+    """Escape ``text`` for a quoted Mermaid label.
+
+    Args:
+        text: Raw label text.
+
+    Returns:
+        The escaped text.
+    """
+    return (
+        text.replace("#", "#35;")
+        .replace('"', "#quot;")
+        .replace("\r\n", " ")
+        .replace("\n", " ")
+        .replace("\r", " ")
+        .replace("|", "#124;")
+    )
+
+
+def _mermaid_node_id(raw: str, used: set[str]) -> str:
+    """Return a stable, unique Mermaid identifier for ``raw``.
+
+    Args:
+        raw: Original node identifier.
+        used: Identifiers already handed out, updated in place.
+
+    Returns:
+        An identifier usable in Mermaid flowchart syntax.
+    """
+    safe = "".join(c if c.isalnum() or c == "_" else "_" for c in raw)
+    if not safe:
+        safe = "node"
+    if safe[0].isdigit():
+        safe = "n_" + safe
+    if safe.lower() in _MERMAID_RESERVED:
+        safe += "_node"
+    candidate = safe
+    suffix = 2
+    while candidate in used:
+        candidate = f"{safe}_{suffix}"
+        suffix += 1
+    used.add(candidate)
+    return candidate
+
+
 def to_dot(graph: FlowGraph) -> str:
     """Render a :class:`FlowGraph` as Graphviz DOT source.
+
+    Nodes and edges are emitted in the order they appear in the graph,
+    so the output is deterministic for a given graph.
 
     Args:
         graph: The graph to render.
@@ -620,16 +715,36 @@ def to_dot(graph: FlowGraph) -> str:
     Returns:
         The DOT source of the flowchart.
 
-    Raises:
-        NotImplementedError: Always; this is a project skeleton.
+    Examples:
+        >>> from dalil.flowchart import FlowGraph
+        >>> to_dot(FlowGraph()).splitlines()[0]
+        'digraph flowchart {'
     """
-    raise NotImplementedError(
-        "flowchart.to_dot is not implemented yet: this module is a project skeleton."
-    )
+    lines = ["digraph flowchart {", "  rankdir=TB;"]
+    for node in graph.nodes:
+        shape = _DOT_SHAPES.get(node.kind, "box")
+        node_id = _dot_escape(node.id)
+        label = _dot_escape(node.label)
+        lines.append(f'  "{node_id}" [label="{label}", shape={shape}];')
+
+    for edge in graph.edges:
+        source = _dot_escape(edge.source)
+        target = _dot_escape(edge.target)
+        if edge.label:
+            label = _dot_escape(edge.label)
+            lines.append(f'  "{source}" -> "{target}" [label="{label}"];')
+        else:
+            lines.append(f'  "{source}" -> "{target}";')
+    lines.append("}")
+    return "\n".join(lines) + "\n"
 
 
 def to_mermaid(graph: FlowGraph) -> str:
-    """Render a :class:`FlowGraph` as Mermaid source.
+    """Render a :class:`FlowGraph` as Mermaid flowchart source.
+
+    Nodes are emitted in graph order and identifiers are sanitized so
+    reserved words or arbitrary characters never break the diagram.
+    The output is deterministic for a given graph.
 
     Args:
         graph: The graph to render.
@@ -637,10 +752,74 @@ def to_mermaid(graph: FlowGraph) -> str:
     Returns:
         The Mermaid source of the flowchart.
 
-    Raises:
-        NotImplementedError: Always; this is a project skeleton.
+    Examples:
+        >>> from dalil.flowchart import FlowGraph
+        >>> to_mermaid(FlowGraph()).splitlines()[0]
+        'flowchart TD'
     """
-    raise NotImplementedError(
-        "flowchart.to_mermaid is not implemented yet: this module is a "
-        "project skeleton."
-    )
+    used: set[str] = set()
+    ids: dict[NodeId, str] = {
+        node.id: _mermaid_node_id(node.id, used) for node in graph.nodes
+    }
+
+    lines = ["flowchart TD"]
+    for node in graph.nodes:
+        mermaid_id = ids[node.id]
+        label = _mermaid_escape(node.label)
+        if node.kind in ("entry", "exit"):
+            lines.append(f'  {mermaid_id}(["{label}"])')
+        elif node.kind == "decision":
+            lines.append(f'  {mermaid_id}{{"{label}"}}')
+        else:
+            lines.append(f'  {mermaid_id}["{label}"]')
+
+    for edge in graph.edges:
+        source = ids.get(edge.source)
+        if source is None:
+            source = _mermaid_node_id(edge.source, used)
+            ids[edge.source] = source
+        target = ids.get(edge.target)
+        if target is None:
+            target = _mermaid_node_id(edge.target, used)
+            ids[edge.target] = target
+        if edge.label:
+            label = _mermaid_escape(edge.label)
+            lines.append(f"  {source} -->|{label}| {target}")
+        else:
+            lines.append(f"  {source} --> {target}")
+    return "\n".join(lines) + "\n"
+
+
+def to_svg(graph: FlowGraph) -> str:
+    """Render a :class:`FlowGraph` as an SVG document.
+
+    Requires the optional ``graphviz`` package (``pip install "dalil[viz]"``)
+    and the Graphviz ``dot`` executable on the system.
+
+    Args:
+        graph: The graph to render.
+
+    Returns:
+        The SVG source of the flowchart.
+
+    Raises:
+        FlowchartError: If ``graphviz`` is not installed or if rendering
+            fails (for example when the ``dot`` executable is missing).
+    """
+    dot_source = to_dot(graph)
+    try:
+        from graphviz import Source
+    except ImportError as exc:
+        raise FlowchartError(
+            "SVG rendering needs the optional 'graphviz' package; "
+            'install it with: pip install "dalil[viz]"',
+            cause=exc,
+        ) from exc
+    try:
+        rendered = Source(dot_source).pipe(format="svg", encoding="utf-8")
+        return cast(str, rendered)
+    except Exception as exc:
+        raise FlowchartError(
+            "SVG rendering failed; is the Graphviz 'dot' executable installed?",
+            cause=exc,
+        ) from exc

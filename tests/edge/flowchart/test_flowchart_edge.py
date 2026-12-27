@@ -1,13 +1,23 @@
-"""Edge-case tests for flowchart graph construction."""
+"""Edge-case tests for flowchart graph construction and rendering."""
 
 from __future__ import annotations
+
+import shutil
 
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from dalil.exceptions import FlowchartError
-from dalil.flowchart import FlowGraph, build_flowgraph
+from dalil.flowchart import (
+    Edge,
+    FlowGraph,
+    Node,
+    build_flowgraph,
+    to_dot,
+    to_mermaid,
+    to_svg,
+)
 
 
 def _empty() -> None:
@@ -588,3 +598,110 @@ def test_flowgraph_invariants_property(body: str) -> None:
                 seen.add(nxt)
                 stack.append(nxt)
     assert exit_id in seen
+
+
+def test_to_dot_escapes_special_characters() -> None:
+    graph = FlowGraph(
+        nodes=[
+            Node(id='a"b', label='say "hi"\\', kind="statement"),
+            Node(id="x", label="line one\nline two", kind="exit"),
+        ],
+        edges=[Edge(source='a"b', target="x", label='back\\slash "q"')],
+    )
+    dot = to_dot(graph)
+    assert r'"a\"b" [label="say \"hi\"\\", shape=box];' in dot
+    assert r'"x" [label="line one\nline two", shape=oval];' in dot
+    assert r'"a\"b" -> "x" [label="back\\slash \"q\""];' in dot
+
+
+def test_to_mermaid_escapes_special_characters() -> None:
+    graph = FlowGraph(
+        nodes=[
+            Node(id="q", label='say "hi" #1 | pipe', kind="statement"),
+            Node(id="z", label="line one\nline two", kind="exit"),
+        ],
+        edges=[Edge(source="q", target="z", label="a|b")],
+    )
+    mermaid = to_mermaid(graph)
+    assert 'q["say #quot;hi#quot; #35;1 #124; pipe"]' in mermaid
+    assert 'z(["line one line two"])' in mermaid
+    assert "q -->|a#124;b| z" in mermaid
+
+
+def test_to_mermaid_sanitizes_identifiers() -> None:
+    graph = FlowGraph(
+        nodes=[
+            Node(id="1st", label="numeric start"),
+            Node(id="a.b", label="dotted"),
+            Node(id="a_b", label="underscored"),
+            Node(id="end", label="reserved"),
+            Node(id="!!!", label="only symbols"),
+        ]
+    )
+    mermaid = to_mermaid(graph)
+    assert "n_1st" in mermaid
+    # collision entre a.b et a_b -> suffixe deterministe
+    assert 'a_b["dotted"]' in mermaid
+    assert 'a_b_2["underscored"]' in mermaid
+    assert 'end_node["reserved"]' in mermaid
+    assert '___["only symbols"]' in mermaid
+
+
+def test_to_mermaid_handles_edges_to_unknown_nodes() -> None:
+    graph = FlowGraph(
+        nodes=[Node(id="n0", label="entry", kind="entry")],
+        edges=[Edge(source="n0", target="ghost-node", label="jump")],
+    )
+    mermaid = to_mermaid(graph)
+    assert "n0 -->|jump| ghost_node" in mermaid
+
+
+def test_to_mermaid_handles_unknown_source_and_empty_id() -> None:
+    graph = FlowGraph(
+        nodes=[Node(id="", label="blank")],
+        edges=[Edge(source="from-nowhere", target="")],
+    )
+    mermaid = to_mermaid(graph)
+    assert 'node["blank"]' in mermaid
+    assert "from_nowhere --> node" in mermaid
+
+
+def test_renderers_are_deterministic() -> None:
+    graph = build_flowgraph(_if_else)
+    assert to_dot(graph) == to_dot(graph)
+    assert to_mermaid(graph) == to_mermaid(graph)
+    assert to_dot(build_flowgraph(_if_else)) == to_dot(graph)
+    assert to_mermaid(build_flowgraph(_if_else)) == to_mermaid(graph)
+
+
+def test_renderers_work_through_the_decorator() -> None:
+    import dalil
+    from tests import samples
+
+    wrapped = dalil.trace(samples.binary_search)
+    graph = wrapped.flowchart()
+    dot = to_dot(graph)
+    mermaid = to_mermaid(graph)
+    assert dot.startswith("digraph flowchart {") and "shape=diamond" in dot
+    assert mermaid.startswith("flowchart TD") and "-->" in mermaid
+
+
+@pytest.mark.skipif(shutil.which("dot") is None, reason="Graphviz dot not installed")
+def test_to_svg_smoke_with_real_graphviz() -> None:
+    svg = to_svg(build_flowgraph(_if_else))
+    assert svg.lstrip().startswith("<svg")
+
+
+def test_to_svg_raises_flowchart_error_when_graphviz_absent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import sys
+
+    monkeypatch.setitem(sys.modules, "graphviz", None)
+    with pytest.raises(FlowchartError, match="dalil\\[viz\\]"):
+        to_svg(FlowGraph())
+
+
+def test_mermaid_reserved_ids_are_case_insensitive() -> None:
+    graph = FlowGraph(nodes=[Node(id="END", label="upper")])
+    assert 'END_node["upper"]' in to_mermaid(graph)
