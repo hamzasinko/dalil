@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   locals snapshot) into an `ExecutionHistory`, supports a memory-bounded
   history via `max_events`, and always restores `sys.settrace` (exception,
   thread, nested tracers).
+- Async and generator support in the decorator: `@trace` records coroutine
+  functions while they are awaited and generator functions while they are
+  iterated, without changing the `send` / `throw` / `close` protocol.
+- Interleaved trace windows: tracers opened and closed out of order (two
+  generators or coroutines running alternately) no longer leave a dead
+  hook installed; `sys.settrace` is always restored to the right owner.
 - Flowchart renderers: `to_dot` and `to_mermaid` render a `FlowGraph` as
   deterministic DOT / Mermaid source (labels escaped, Mermaid ids sanitized);
   `to_svg` renders SVG through the optional `graphviz` extra and raises

@@ -19,9 +19,11 @@ Attributes:
     trace: Decorator enabling Dalil inspection on a function.
 """
 
+from collections.abc import Awaitable, Iterator
 from functools import update_wrapper
+from inspect import iscoroutinefunction, isgeneratorfunction
 from types import MethodType
-from typing import Any, Callable, Generic, Optional, TypeVar, Union, overload
+from typing import Any, Callable, Generic, Optional, TypeVar, Union, cast, overload
 
 from dalil._types import FuncT
 from dalil.complexity import ComplexityResult, estimate
@@ -91,7 +93,8 @@ class TracedFunction(Generic[_R]):
 
         The behavior, return value and exceptions are strictly those
         of the original function; the only side effect is a refreshed
-        :attr:`history`.
+        :attr:`history`. Coroutine functions are recorded while they
+        are awaited, generator functions while they are iterated.
 
         Args:
             *args: Positional arguments forwarded to the function.
@@ -100,6 +103,10 @@ class TracedFunction(Generic[_R]):
         Returns:
             Whatever the original function returns.
         """
+        if iscoroutinefunction(self._func):
+            return cast(_R, self._run_coroutine(*args, **kwargs))
+        if isgeneratorfunction(self._func):
+            return cast(_R, self._run_generator(*args, **kwargs))
         tracer = Tracer(self._func)
         try:
             with tracer:
@@ -108,6 +115,40 @@ class TracedFunction(Generic[_R]):
             # l'historique est gardé même quand la fonction lève
             self._history = tracer.history
         return result
+
+    async def _run_coroutine(self, *args: Any, **kwargs: Any) -> Any:
+        """Await a coroutine function inside a trace window.
+
+        Args:
+            *args: Positional arguments forwarded to the function.
+            **kwargs: Keyword arguments forwarded to the function.
+
+        Returns:
+            Whatever the original coroutine returns.
+        """
+        tracer = Tracer(self._func)
+        self._history = tracer.history
+        with tracer:
+            result = await cast(Awaitable[Any], self._func(*args, **kwargs))
+        return result
+
+    def _run_generator(self, *args: Any, **kwargs: Any) -> Any:
+        """Iterate a generator function inside a trace window.
+
+        ``yield from`` keeps the whole generator protocol (send,
+        throw, close) working while the window records every step.
+
+        Args:
+            *args: Positional arguments forwarded to the function.
+            **kwargs: Keyword arguments forwarded to the function.
+
+        Returns:
+            The underlying generator.
+        """
+        tracer = Tracer(self._func)
+        self._history = tracer.history
+        with tracer:
+            yield from cast(Iterator[Any], self._func(*args, **kwargs))
 
     def __get__(
         self, instance: Optional[object], owner: Optional[type] = None
