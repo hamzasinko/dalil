@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   locals snapshot) into an `ExecutionHistory`, supports a memory-bounded
   history via `max_events`, and always restores `sys.settrace` (exception,
   thread, nested tracers).
+- Flowchart renderers: `to_dot` and `to_mermaid` render a `FlowGraph` as
+  deterministic DOT / Mermaid source (labels escaped, Mermaid ids sanitized);
+  `to_svg` renders SVG through the optional `graphviz` extra and raises
+  `FlowchartError` when it is missing or fails.
 - `TracedFunction.history` returns the execution history of the last call
   instead of raising `NotImplementedError`.
 - Project skeleton with `src/` layout, `py.typed` and shared type aliases
