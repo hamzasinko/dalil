@@ -54,6 +54,7 @@ from dalil import complexity, flowchart, latex, report, tracer
 graph = flowchart.build_flowgraph(func)
 dot = flowchart.to_dot(graph)
 mermaid = flowchart.to_mermaid(graph)
+svg = flowchart.to_svg(graph)  # requires the optional `viz` extra
 
 result = complexity.estimate(func)  # ComplexityResult (static AST heuristic)
 print(result.time, result.space, result.explanation)
@@ -84,13 +85,14 @@ except DalilError as exc:
 
 The tracer layer is implemented: `Tracer` records `LineEvent`s into an
 `ExecutionHistory` and always restores `sys.settrace`. `flowchart.build_flowgraph`
-is implemented (AST to `FlowGraph` with deterministic entry/exit/branches/loops).
-`complexity.estimate` is implemented as a static AST heuristic (loop nesting,
-halving patterns, early exits, self-recursion, and auxiliary data structures).
-Time and space estimates are structural heuristics, not runtime measurements:
-loop nesting justifies polynomial time classes, halving patterns justify
-`O(log n)`, recursion justifies `O(n)` or branching-recursion estimates, and
-comprehensions/construction calls justify auxiliary-space estimates. The
-explanation returned by `ComplexityResult` identifies the AST structures used.
-The remaining layers (`to_dot`/`to_mermaid`,
-report, LaTeX) are still skeletons and raise `NotImplementedError`.
+is implemented (AST to `FlowGraph` with deterministic entry/exit/branches/loops)
+together with the renderers: `to_dot`, `to_mermaid` and `to_svg` (the latter
+needs the optional `graphviz` extra). `complexity.estimate` is implemented as a
+static AST heuristic (loop nesting, halving patterns, early exits, self-recursion,
+and auxiliary data structures). Time and space estimates are structural
+heuristics, not runtime measurements: loop nesting justifies polynomial time
+classes, halving patterns justify `O(log n)`, recursion justifies `O(n)` or
+branching-recursion estimates, and comprehensions/construction calls justify
+auxiliary-space estimates. The explanation returned by `ComplexityResult`
+identifies the AST structures used. The remaining layers (report, LaTeX) are
+still skeletons and raise `NotImplementedError`.
