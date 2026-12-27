@@ -1,6 +1,7 @@
 """Nominal tests for the public ``trace`` decorator."""
 
-from collections.abc import Callable
+import asyncio
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -149,6 +150,30 @@ def test_history_is_empty_before_any_call() -> None:
     assert isinstance(history, ExecutionHistory)
     assert history.function == "fibonacci"
     assert history.events == []
+
+
+def test_trace_async_function_records_history() -> None:
+    @dalil.trace
+    async def double(x: int) -> int:
+        await asyncio.sleep(0)
+        return x * 2
+
+    assert asyncio.run(double(21)) == 42
+    assert double.history.events
+    assert any(event.event == "line" for event in double.history.events)
+
+
+def test_trace_generator_function_records_history() -> None:
+    @dalil.trace
+    def countdown(n: int) -> Iterator[int]:
+        i = 0
+        while i < n:
+            yield i
+            i += 1
+
+    assert list(countdown(3)) == [0, 1, 2]
+    assert countdown.history.events
+    assert any(event.event == "line" for event in countdown.history.events)
 
 
 def test_flowchart_returns_flow_graph(

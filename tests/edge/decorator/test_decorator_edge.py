@@ -9,7 +9,7 @@ calls, and restoration of ``sys.settrace``.
 import asyncio
 import functools
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, TypeVar
 
@@ -275,3 +275,105 @@ def test_identity_of_wrapped_function_is_stable() -> None:
     wrapped = dalil.trace(plain)
     assert wrapped.__wrapped__ is plain
     assert wrapped.__wrapped__(1) == wrapped(1)
+
+
+def test_async_exception_restores_settrace() -> None:
+    previous = sys.gettrace()
+
+    @dalil.trace
+    async def boom() -> None:
+        raise RuntimeError("async boom")
+
+    with pytest.raises(RuntimeError, match="async boom"):
+        asyncio.run(boom())
+    assert sys.gettrace() is previous
+
+
+def test_decorated_generator_forwards_send() -> None:
+    @dalil.trace
+    def echo() -> Generator[object, object, None]:
+        received: object = yield "ready"
+        while received is not None:
+            received = yield received
+
+    gen = echo()
+    assert next(gen) == "ready"
+    assert gen.send(1) == 1
+    assert gen.send(2) == 2
+    with pytest.raises(StopIteration):
+        gen.send(None)
+
+
+def test_abandoned_generator_restores_settrace() -> None:
+    previous = sys.gettrace()
+
+    @dalil.trace
+    def naturals() -> Generator[int, None, None]:
+        i = 0
+        while True:
+            i += 1
+            yield i
+
+    gen = naturals()
+    assert next(gen) == 1
+    gen.close()
+    assert sys.gettrace() is previous
+
+
+def test_interleaved_generators_restore_settrace() -> None:
+    previous = sys.gettrace()
+
+    @dalil.trace
+    def range_gen(n: int) -> Iterator[int]:
+        i = 0
+        while i < n:
+            yield i
+            i += 1
+
+    first = range_gen(5)
+    second = range_gen(2)
+    # deux fenêtres ouvertes en même temps, fermées dans le désordre
+    assert next(first) == 0
+    assert next(second) == 0
+    assert list(first) == [1, 2, 3, 4]
+    assert list(second) == [1]
+    # la chaîne de hooks doit être remise à l'identique
+    assert sys.gettrace() is previous
+    # l'historique visible ne contient que la2e itération (n=2)
+    snapshots = [
+        event.locals_snapshot
+        for event in range_gen.history.events
+        if "n" in event.locals_snapshot
+    ]
+    assert snapshots
+    assert all(snapshot["n"] == 2 for snapshot in snapshots)
+
+
+def test_interleaved_coroutines_restore_settrace() -> None:
+    previous = sys.gettrace()
+
+    @dalil.trace
+    async def step(n: int) -> int:
+        total = 0
+        for _ in range(n):
+            await asyncio.sleep(0)
+            total += 1
+        return total
+
+    async def main() -> list[int]:
+        first, second = await asyncio.gather(step(3), step(3))
+        return [first, second]
+
+    assert asyncio.run(main()) == [3, 3]
+    assert sys.gettrace() is previous
+
+
+def test_stacked_decorators_on_async_keep_behavior() -> None:
+    @dalil.trace
+    @dalil.trace
+    async def add(a: int, b: int) -> int:
+        """Add two numbers."""
+        await asyncio.sleep(0)
+        return a + b
+
+    assert asyncio.run(add(1, 2)) == 3
