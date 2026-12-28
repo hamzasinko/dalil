@@ -36,4 +36,5 @@ src/dalil/
    heuristics: loop nesting, halving patterns, early exits, self-recursion,
    and heap-growing data structures/comprehensions) and returns a
    `ComplexityResult`.
-5. `report` and `latex` render the collected results.
+5. `latex` renders the function's AST as `algorithm2e` / `algorithmicx`
+   LaTeX; `report` renders the HTML report.

@@ -51,7 +51,8 @@ sum_until.history  # ExecutionHistory of the last call
 graph = sum_until.flowchart()  # FlowGraph (entry/exit, branches, loops)
 result = sum_until.complexity()  # ComplexityResult (static AST heuristic)
 # result.time, result.space, result.explanation
-sum_until.to_latex()  # str               -> NotImplementedError (stub)
+sum_until.to_latex()  # str               (algorithm2e by default)
+sum_until.to_latex(style="algorithmicx")
 sum_until.report("o.html")  # str             -> NotImplementedError (stub)
 ```
 
@@ -76,7 +77,8 @@ with tracer.Tracer(func) as tr:  # records one event per line
     func(...)
 
 report.generate_report(history, graph, result, "out/report.html")
-algorithm = latex.to_latex(func)
+algorithm = latex.to_latex(func)  # algorithm2e
+algorithmicx_src = latex.to_latex(func, style="algorithmicx")
 ```
 
 ## Error handling
@@ -103,5 +105,7 @@ heuristics, not runtime measurements: loop nesting justifies polynomial time
 classes, halving patterns justify `O(log n)`, recursion justifies `O(n)` or
 branching-recursion estimates, and comprehensions/construction calls justify
 auxiliary-space estimates. The explanation returned by `ComplexityResult`
-identifies the AST structures used. The remaining layers (report, LaTeX) are
-still skeletons and raise `NotImplementedError`.
+identifies the AST structures used. `latex.to_latex` exports the function as
+an `algorithm2e` or `algorithmicx` listing (AST-based, with LaTeX escaping).
+The remaining layer (report) is still a skeleton and raises
+`NotImplementedError`.
