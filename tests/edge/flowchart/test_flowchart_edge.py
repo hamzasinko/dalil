@@ -689,7 +689,9 @@ def test_renderers_work_through_the_decorator() -> None:
 @pytest.mark.skipif(shutil.which("dot") is None, reason="Graphviz dot not installed")
 def test_to_svg_smoke_with_real_graphviz() -> None:
     svg = to_svg(build_flowgraph(_if_else))
-    assert svg.lstrip().startswith("<svg")
+    # Real Graphviz prepends an XML declaration and DOCTYPE before <svg>.
+    assert "<svg" in svg and 'xmlns="http://www.w3.org/2000/svg"' in svg
+    assert svg.rstrip().endswith("</svg>")
 
 
 def test_to_svg_raises_flowchart_error_when_graphviz_absent(
