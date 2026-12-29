@@ -3,48 +3,235 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dalil report — {{ history.function }}</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+  <title>Dalil report — {{ history.function | e }}</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --code-bg: #f1f5f9;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+    }
+    .container { max-width: 1080px; margin: 0 auto; }
+    .hero { margin-bottom: 20px; }
+    .hero h1 { margin: 0 0 4px; font-size: 1.65rem; overflow-wrap: anywhere; }
+    .subtitle { margin: 0; color: var(--muted); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.2rem; }
+    .card h3 { margin: 16px 0 8px; font-size: 1rem; }
+    .metric-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; }
+    .metric {
+      flex: 1 1 200px;
+      background: var(--code-bg);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+    }
+    .metric strong { font-family: var(--mono); font-size: 1.1rem; }
+    .explanation { margin: 6px 0 0; color: #334155; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; color: var(--muted); font-size: 0.85rem; }
+    .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: #dbeafe; border: 1px solid #93c5fd; }
+    .legend .lg-term::before { background: #dcfce7; border-color: #86efac; border-radius: 999px; }
+    .legend .lg-dec::before { background: #fef3c7; border-color: #fcd34d; transform: rotate(45deg); border-radius: 2px; }
+    .legend .lg-ret::before { background: #ede9fe; border-color: #c4b5fd; }
+    .graph-canvas { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: #ffffff; padding: 8px; }
+    .flowchart-svg { display: block; min-width: 520px; height: auto; font-family: var(--mono); }
+    .edge { stroke: #64748b; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+    .arrow-head { fill: #64748b; }
+    .edge-label { fill: #475569; font-size: 11px; font-family: var(--sans); paint-order: stroke; stroke: #ffffff; stroke-width: 3px; stroke-linejoin: round; }
+    .node { stroke-width: 1.4; }
+    .node-terminal { fill: #dcfce7; stroke: #86efac; }
+    .node-decision { fill: #fef3c7; stroke: #fcd34d; }
+    .node-return { fill: #ede9fe; stroke: #c4b5fd; }
+    .node-raise { fill: #fee2e2; stroke: #fca5a5; }
+    .node-statement { fill: #dbeafe; stroke: #93c5fd; }
+    .node-label { fill: #0f172a; font-size: 12px; }
+    .details { margin-top: 14px; }
+    .details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 0.92rem; }
+    .meta { margin: 0 0 12px; color: var(--muted); font-size: 0.9rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--code-bg); font-weight: 600; color: #334155; white-space: nowrap; }
+    td.num { font-family: var(--mono); white-space: nowrap; color: var(--muted); }
+    td.event-cell { white-space: nowrap; }
+    .event-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.78rem; font-family: var(--mono); background: var(--code-bg); }
+    .event-call .event-badge { background: #e0f2fe; color: #0369a1; }
+    .event-return .event-badge { background: #dcfce7; color: #15803d; }
+    .event-exception .event-badge { background: #fee2e2; color: #b91c1c; }
+    .event-other .event-badge { background: #fef3c7; color: #92400e; }
+    .local { display: inline-block; margin: 1px 8px 2px 0; padding: 1px 6px; background: var(--code-bg); border-radius: 4px; }
+    .local code { font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywhere; }
+    .local .var { color: #1d4ed8; font-weight: 600; }
+    .local .val { color: #0f172a; }
+    pre, code { font-family: var(--mono); }
+    pre.dot-source, pre.latex-source { background: var(--code-bg); padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; white-space: pre; }
+    pre.latex-source { margin: 6px 0 14px; border: 1px solid var(--border); }
+    .latex-hint { margin: 0 0 8px; font-size: 0.88rem; color: var(--muted); }
+    .latex-preamble { display: inline-block; font-family: var(--mono); font-size: 0.85rem; background: var(--code-bg); border-radius: 4px; padding: 2px 8px; margin: 2px 6px 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .empty { color: var(--muted); font-style: italic; margin: 8px 0; }
+    .muted { color: var(--muted); }
+    .footer { text-align: center; color: var(--muted); font-size: 0.82rem; margin-top: 24px; }
+    @media (max-width: 640px) {
+      body { padding: 12px 8px 32px; }
+      .card { padding: 14px; }
+      .hero h1 { font-size: 1.3rem; }
+    }
+    @media print {
+      body { background: #ffffff; padding: 0; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
 </head>
 <body>
-  <h1>{{ history.function }}</h1>
+  <main class="container">
+    <header class="hero">
+      <h1>Dalil report — {{ history.function | e }}</h1>
+      <p class="subtitle">Standalone execution trace, flowchart, complexity and LaTeX report.</p>
+    </header>
 
-  <section id="complexity">
-    <h2>Complexity</h2>
-    <p>Time: {{ complexity.time }}</p>
-    <p>Space: {{ complexity.space }}</p>
-    <p>{{ complexity.explanation }}</p>
-  </section>
+    <section id="complexity" class="card">
+      <h2>Complexity</h2>
+      <div class="metric-row">
+        <div class="metric">Time: <strong>{{ complexity.time | e }}</strong></div>
+        <div class="metric">Space: <strong>{{ complexity.space | e }}</strong></div>
+      </div>
+      {% if complexity.explanation %}
+      <p class="explanation">{{ complexity.explanation | e }}</p>
+      {% endif %}
+    </section>
 
-  <section id="flowchart">
-    <h2>Flowchart</h2>
-    <ul>
-      {%- for node in graph.nodes %}
-      <li>{{ node.kind }}: {{ node.label }}</li>
-      {%- endfor %}
-    </ul>
-    <ul>
-      {%- for edge in graph.edges %}
-      <li>{{ edge.source }} -&gt; {{ edge.target }}{% if edge.label %} ({{ edge.label }}){% endif %}</li>
-      {%- endfor %}
-    </ul>
-  </section>
+    <section id="flowchart" class="card">
+      <h2>Flowchart</h2>
+      <div class="legend" aria-hidden="true">
+        <span class="lg-term">entry / exit</span>
+        <span class="lg-dec">decision</span>
+        <span>statement</span>
+        <span class="lg-ret">return / raise</span>
+      </div>
+      {% if graph_svg | default("") %}
+      <div class="graph-canvas">
+        {{ graph_svg | default("") }}
+      </div>
+      {% else %}
+      <p class="empty">No flowchart nodes available.</p>
+      {% endif %}
+      <details class="details">
+        <summary>Nodes and edges ({{ graph.nodes | length }} nodes, {{ graph.edges | length }} edges)</summary>
+        <h3>Nodes</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Kind</th><th>Label</th></tr>
+            </thead>
+            <tbody>
+              {%- for node in graph.nodes %}
+              <tr>
+                <td>{{ node.id | e }}</td>
+                <td>{{ node.kind | e }}</td>
+                <td>{{ node.label | e }}</td>
+              </tr>
+              {%- endfor %}
+            </tbody>
+          </table>
+        </div>
+        <h3>Edges</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Source</th><th>Target</th><th>Label</th></tr>
+            </thead>
+            <tbody>
+              {%- for edge in graph.edges %}
+              <tr>
+                <td>{{ edge.source | e }}</td>
+                <td>{{ edge.target | e }}</td>
+                <td>{{ edge.label | e }}</td>
+              </tr>
+              {%- endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <details class="details">
+        <summary>DOT source</summary>
+        <pre class="dot-source">{{ dot_source | default("") | e }}</pre>
+      </details>
+    </section>
 
-  <section id="history">
-    <h2>Execution history</h2>
-    <table>
-      <thead>
-        <tr><th>Line</th><th>Event</th><th>Locals</th></tr>
-      </thead>
-      <tbody>
-        {%- for event in history.events %}
-        <tr>
-          <td>{{ event.lineno }}</td>
-          <td>{{ event.event }}</td>
-          <td>{{ event.locals_snapshot }}</td>
-        </tr>
-        {%- endfor %}
-      </tbody>
-    </table>
-  </section>
+    {% if latex_blocks | default([]) %}
+    <section id="latex" class="card">
+      <h2>LaTeX algorithm</h2>
+      {% for block in latex_blocks | default([]) %}
+      <div class="latex-block" data-style="{{ block.key | e }}">
+        <h3>{{ block.title | e }}</h3>
+        <p class="latex-hint">Add this preamble to your document header, then paste the algorithm body where you want it:</p>
+        <p><code class="latex-preamble">{{ block.preamble | e }}</code></p>
+        <pre class="latex-source latex-body"><code>{{ block.source | e }}</code></pre>
+        <details class="details">
+          <summary>Complete compilable document ({{ block.title | e }})</summary>
+          <pre class="latex-source latex-document"><code>{{ block.document | e }}</code></pre>
+        </details>
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    <section id="history" class="card">
+      <h2>Execution history</h2>
+      <p class="meta">{{ history.events | length }} event(s){% if duration_ms is defined and duration_ms is not none %} &middot; {{ duration_ms | round(3) }} ms span{% endif %}</p>
+      {% if history.events %}
+      <div class="table-wrap">
+        <table class="trace-table">
+          <thead>
+            <tr><th>#</th><th>Line</th><th>Event</th><th>Locals</th></tr>
+          </thead>
+          <tbody>
+            {%- for event in history.events %}
+            <tr class="{{ event.event | event_class }}">
+              <td class="num">{{ loop.index }}</td>
+              <td class="num">{{ event.lineno | e }}</td>
+              <td class="event-cell"><span class="event-badge">{{ event.event | e }}</span></td>
+              <td class="locals">
+                {%- for key, val in event.locals_snapshot | locals_items -%}
+                <span class="local"><code class="var">{{ key | e }}</code> = <code class="val">{{ val | e }}</code></span>
+                {%- else -%}
+                <span class="muted">—</span>
+                {%- endfor -%}
+              </td>
+            </tr>
+            {%- endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="empty">No execution events recorded.</p>
+      {% endif %}
+    </section>
+
+    <footer class="footer">Generated by Dalil — standalone HTML report (no external resources).</footer>
+  </main>
 </body>
 </html>

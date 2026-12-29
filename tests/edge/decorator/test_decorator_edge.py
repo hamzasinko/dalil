@@ -11,12 +11,14 @@ import functools
 import sys
 from collections.abc import Callable, Generator, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any, TypeVar
 
 import pytest
 
 import dalil
 from dalil.decorator import TracedFunction
+from dalil.exceptions import LatexError, ReportError
 from tests import samples
 
 _R = TypeVar("_R")
@@ -250,18 +252,42 @@ def test_sys_settrace_unchanged_after_an_exception() -> None:
     assert sys.gettrace() is previous
 
 
-def test_sys_settrace_unchanged_after_stub_errors() -> None:
+def test_sys_settrace_unchanged_after_report(tmp_path: Path) -> None:
     previous = sys.gettrace()
     wrapped = dalil.trace(samples.fibonacci)
-    with pytest.raises(NotImplementedError):
-        wrapped.report("out.html")
-    # implemented inspection methods still work and keep trace state clean
+    assert wrapped(5) == samples.fibonacci(5)
+    report_path = tmp_path / "reports" / "fib.html"
+    assert wrapped.report(str(report_path)) == str(report_path)
+    assert report_path.is_file()
+    # Error paths and inspection methods keep trace state clean.
+    with pytest.raises(ReportError):
+        wrapped.report(str(tmp_path))
     graph = wrapped.flowchart()
     source = wrapped.to_latex()
     assert graph.nodes
     assert "fibonacci" in source
-    assert wrapped.history.events == []  # pas d'appel, pas d'historique
+    assert wrapped.history.events  # history from the call is preserved
     assert sys.gettrace() is previous
+
+
+def test_report_omits_latex_when_export_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import dalil.decorator as decorator_mod
+
+    def fail_to_latex(func: object, *, style: str = "algorithm2e") -> str:
+        raise LatexError(f"unsupported style {style}")
+
+    monkeypatch.setattr(decorator_mod, "to_latex", fail_to_latex)
+    wrapped = dalil.trace(samples.fibonacci)
+    assert wrapped(4) == 3
+    path = tmp_path / "no_latex.html"
+    assert wrapped.report(str(path)) == str(path)
+    html = path.read_text(encoding="utf-8")
+    assert html.startswith("<!DOCTYPE html>")
+    assert "flowchart-svg" in html
+    assert 'id="latex"' not in html
+    assert wrapped(4) == 3
 
 
 def test_identity_of_wrapped_function_is_stable() -> None:

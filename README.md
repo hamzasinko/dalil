@@ -32,7 +32,7 @@ in a course, a paper, or a pull request.
 | 3 | SVG rendering via the optional `graphviz` extra | ✅ |
 | 4 | Line-by-line execution trace (variables, branches, returns) | ✅ |
 | 5 | Time / space complexity estimation | ✅ |
-| 6 | Standalone HTML report (Jinja2) | 📋 planned |
+| 6 | Standalone HTML report (Jinja2, inline CSS/SVG) | ✅ |
 | 7 | LaTeX export (`algorithm2e` / `algorithmicx`) | ✅ |
 | 8 | Rich CLI output (optional `cli` extra) | 📋 planned |
 
@@ -74,13 +74,20 @@ binary_search.flowchart()  # -> FlowGraph
 # to_dot(graph) / to_mermaid(graph) / to_svg(graph) live in dalil.flowchart
 binary_search.complexity()  # -> ComplexityResult
 binary_search.to_latex()  # -> LaTeX source (algorithm2e / algorithmicx)
-binary_search.report("out.html")  # -> HTML report      (planned)
+binary_search.report("out.html")  # -> path of the standalone HTML report
 ```
 
+`.report("out.html")` combines the last call's execution trace, the flowchart
+(rendered as inline SVG with orthogonal non-overlapping connectors, no Graphviz
+needed), the complexity estimate, and ready-to-paste LaTeX algorithm sources
+(`algorithm2e` and `algorithmicx`) into one self-contained HTML file with inline
+CSS and HTML-escaped values.
+
 > **Status**: tracing, the flowchart graph model with DOT / Mermaid / SVG
-> renderers, AST-based complexity estimation, and LaTeX export
-> (`algorithm2e` / `algorithmicx`) work. The HTML report layer is still a
-> stub that raises `NotImplementedError`. See the [roadmap](#roadmap).
+> renderers, AST-based complexity estimation, LaTeX export
+> (`algorithm2e` / `algorithmicx`), and standalone HTML reports are all
+> implemented. Optional Rich CLI output and a 1.0 release remain on the
+> [roadmap](#roadmap).
 
 ## Architecture
 
@@ -126,7 +133,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
 - [x] SVG rendering (optional `graphviz` extra)
 - [x] Execution tracer with safe `sys.settrace` handling
 - [x] Complexity estimation (loops, nesting, recursion, early exits, data structures)
-- [ ] HTML report with Jinja2 templates
+- [x] Standalone HTML report with Jinja2 templates (inline CSS/SVG)
 - [x] LaTeX export (`algorithm2e` / `algorithmicx`)
 - [ ] Rich CLI output (optional `cli` extra)
 - [ ] 1.0 release on PyPI

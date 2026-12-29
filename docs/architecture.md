@@ -37,4 +37,12 @@ src/dalil/
    and heap-growing data structures/comprehensions) and returns a
    `ComplexityResult`.
 5. `latex` renders the function's AST as `algorithm2e` / `algorithmicx`
-   LaTeX; `report` renders the HTML report.
+   LaTeX.
+6. `report` (`generate_report`) renders `ExecutionHistory`, `FlowGraph` and
+   `ComplexityResult` through the bundled Jinja2 template into a standalone
+   HTML file: inline `<style>`, an inline SVG flowchart computed in pure
+   Python from `FlowGraph` (so Graphviz is never required for reports), and
+   the trace table. Jinja2 `autoescape=True` plus explicit `|e` filters and
+   bounded `repr` escaping of locals prevent XSS, reinforced by a
+   `Content-Security-Policy` meta tag blocking scripts and network loads.
+   Template and filesystem failures raise `ReportError` with `cause`.

@@ -27,6 +27,7 @@ from typing import Any, Callable, Generic, Optional, TypeVar, Union, cast, overl
 
 from dalil._types import FuncT
 from dalil.complexity import ComplexityResult, estimate
+from dalil.exceptions import DalilError
 from dalil.flowchart import FlowGraph, build_flowgraph
 from dalil.latex import Style, to_latex
 from dalil.report import generate_report
@@ -189,7 +190,7 @@ class TracedFunction(Generic[_R]):
             The graph model built from the function's AST.
 
         Raises:
-            NotImplementedError: Always; the flowchart layer is a stub.
+            FlowchartError: If the function source cannot be parsed.
         """
         return build_flowgraph(self._func)
 
@@ -200,7 +201,7 @@ class TracedFunction(Generic[_R]):
             The time / space estimate of the function.
 
         Raises:
-            NotImplementedError: Always; the complexity layer is a stub.
+            ComplexityError: If complexity estimation fails.
         """
         return estimate(self._func)
 
@@ -220,7 +221,14 @@ class TracedFunction(Generic[_R]):
         return to_latex(self._func, style=style)
 
     def report(self, path: str) -> str:
-        """Render the HTML report of the wrapped function.
+        """Render a standalone HTML report of the wrapped function.
+
+        Combines the recorded execution history of the last call with
+        the flowchart, complexity estimate and ready-to-paste LaTeX
+        sources (``algorithm2e`` and ``algorithmicx``) into a self-contained
+        HTML file (inline CSS and inline SVG, escaped user values).
+        When LaTeX export is unavailable (for example for lambdas),
+        the report is still generated without the LaTeX snippets.
 
         Args:
             path: Filesystem path where the report is written.
@@ -229,9 +237,21 @@ class TracedFunction(Generic[_R]):
             The path of the written report.
 
         Raises:
-            NotImplementedError: Always; the report layer is a stub.
+            ReportError: If the HTML report cannot be rendered or written.
         """
-        return generate_report(self.history, self.flowchart(), self.complexity(), path)
+        latex_sources: dict[str, str] = {}
+        for style in ("algorithm2e", "algorithmicx"):
+            try:
+                latex_sources[style] = to_latex(self._func, style=style)
+            except DalilError:
+                continue
+        return generate_report(
+            self.history,
+            self.flowchart(),
+            self.complexity(),
+            path,
+            latex=latex_sources,
+        )
 
 
 def _make_decorator(

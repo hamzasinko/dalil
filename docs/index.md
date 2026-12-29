@@ -18,15 +18,15 @@ def binary_search(items, target): ...
 - **Flowchart** — AST to DOT / Mermaid / SVG.
 - **Tracing** — variables, branches and returns per executed line.
 - **Complexity** — static time / space estimation.
-- **Report** — standalone HTML report (Jinja2).
+- **Report** — standalone HTML report (Jinja2, inline CSS/SVG, escaped values).
 - **LaTeX** — `algorithm2e` / `algorithmicx` output.
 
 ## Project status
 
 Tracing, the flowchart graph model and its DOT / Mermaid / SVG renderers,
-AST-based complexity estimation, and LaTeX export (`algorithm2e` /
-`algorithmicx`) are implemented; the report layer still raises
-`NotImplementedError`.
+AST-based complexity estimation, LaTeX export (`algorithm2e` /
+`algorithmicx`) and standalone HTML report generation are all implemented.
+Only optional extras such as Rich CLI output remain on the roadmap.
 
 ## Next steps
 
