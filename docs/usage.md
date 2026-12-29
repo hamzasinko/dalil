@@ -53,7 +53,7 @@ result = sum_until.complexity()  # ComplexityResult (static AST heuristic)
 # result.time, result.space, result.explanation
 sum_until.to_latex()  # str               (algorithm2e by default)
 sum_until.to_latex(style="algorithmicx")
-sum_until.report("o.html")  # str             -> NotImplementedError (stub)
+sum_until.report("o.html")  # str               -> writes o.html and returns "o.html"
 ```
 
 ## Building the pieces by hand
@@ -81,6 +81,52 @@ algorithm = latex.to_latex(func)  # algorithm2e
 algorithmicx_src = latex.to_latex(func, style="algorithmicx")
 ```
 
+## Standalone HTML report
+
+After calling a traced function, `func.report(path)` assembles the recorded
+`ExecutionHistory` of the last call, `func.flowchart()` and
+`func.complexity()` into a single HTML file and returns `str(path)`:
+
+```python
+import dalil
+
+
+@dalil.trace
+def linear_sum(n: int) -> int:
+    total = 0
+    for i in range(n):
+        total += i
+    return total
+
+
+result = linear_sum(10)  # 45; behavior and return value are unchanged
+path = linear_sum.report("reports/sum.html")  # creates reports/ if missing
+```
+
+- **Self-contained**: all CSS lives in a single `<style>` block and the
+  flowchart is drawn as inline SVG directly from `FlowGraph` in Python.
+  Graphviz (`dot` or the `graphviz` Python package) is **not** needed for
+  the HTML report, and there are no external scripts, stylesheets, fonts,
+  images or JavaScript at all (plus DOT source under a `<details>` fold).
+- **Sections**: complexity (time, space, explanation), flowchart (SVG with
+  orthogonal connectors routed to avoid overlapping lines, plus collapsible
+  nodes/edges tables and DOT source), LaTeX algorithm (ready-to-paste
+  `algorithm2e` and `algorithmicx` bodies, their required preambles, and
+  collapsible complete compilable documents), and execution history (line,
+  event kind, and locals snapshot per step, with call/return/exception badges).
+  A report generated before any call still renders, showing a friendly
+  empty-history notice.
+- **XSS-safe**: Jinja2 runs with `autoescape=True` and `StrictUndefined`, the
+  template also applies explicit `|e` filters on user values, local variable
+  values use a bounded, newline-free safe `repr` (truncated at 300 characters,
+  resilient to broken `__repr__`), and a `<meta>` `Content-Security-Policy`
+  (`default-src 'none'; style-src 'unsafe-inline'`) blocks scripts and
+  network fetches even if someone opens the file from disk.
+- **Filesystem**: files are written as UTF-8 (parent directories are created
+  with `parents=True, exist_ok=True`). Template errors or write failures raise
+  `ReportError` (a `DalilError` subclass) with the original exception in
+  `exc.cause`.
+
 ## Error handling
 
 ```python
@@ -107,5 +153,6 @@ branching-recursion estimates, and comprehensions/construction calls justify
 auxiliary-space estimates. The explanation returned by `ComplexityResult`
 identifies the AST structures used. `latex.to_latex` exports the function as
 an `algorithm2e` or `algorithmicx` listing (AST-based, with LaTeX escaping).
-The remaining layer (report) is still a skeleton and raises
-`NotImplementedError`.
+`report.generate_report` and `TracedFunction.report` produce a standalone,
+XSS-escaped HTML report with inline CSS and an inline SVG flowchart. All five
+layers are implemented.

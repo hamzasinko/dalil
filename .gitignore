@@ -64,3 +64,6 @@ Thumbs.db
 AGENTS.md
 docs/guide-utilisation.html
 docs/guide-utilisation.pdf
+
+# Local generated reports / manual outputs
+dalil_output/

@@ -5,7 +5,6 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
-import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -202,15 +201,21 @@ def test_to_latex_returns_source(traced_fibonacci: TracedFunction[int]) -> None:
     assert "fibonacci" in source
 
 
-@pytest.mark.xfail(strict=True, reason="not implemented yet")
 def test_report_writes_html_file(
     traced_fibonacci: TracedFunction[int], tmp_path: Path
 ) -> None:
+    assert traced_fibonacci(6) == 8
     path = tmp_path / "fibonacci.html"
     result = traced_fibonacci.report(str(path))
     assert result == str(path)
     assert path.is_file()
-    assert path.read_text(encoding="utf-8").startswith("<!DOCTYPE html>")
+    html = path.read_text(encoding="utf-8")
+    assert html.startswith("<!DOCTYPE html>")
+    assert "fibonacci" in html
+    assert "flowchart-svg" in html
+    assert 'data-style="algorithm2e"' in html
+    assert 'data-style="algorithmicx"' in html
+    assert "latex-source latex-body" in html
 
 
 def test_any_return_type_is_preserved() -> None:
