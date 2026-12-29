@@ -23,8 +23,10 @@ def binary_search(items, target): ...
 
 ## Project status
 
-Early skeleton: tracing, the flowchart graph model and its DOT / Mermaid / SVG
-renderers are implemented; the remaining layers raise `NotImplementedError`.
+Tracing, the flowchart graph model and its DOT / Mermaid / SVG renderers,
+AST-based complexity estimation, and LaTeX export (`algorithm2e` /
+`algorithmicx`) are implemented; the report layer still raises
+`NotImplementedError`.
 
 ## Next steps
 

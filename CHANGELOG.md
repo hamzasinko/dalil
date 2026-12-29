@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   deterministic DOT / Mermaid source (labels escaped, Mermaid ids sanitized);
   `to_svg` renders SVG through the optional `graphviz` extra and raises
   `FlowchartError` when it is missing or fails.
+- LaTeX export: `latex.to_latex` (and `TracedFunction.to_latex`) converts a
+  function's AST into `algorithm2e` or `algorithmicx` LaTeX, escaping
+  identifiers and strings, and raises `LatexError` when source is unavailable.
 - `TracedFunction.history` returns the execution history of the last call
   instead of raising `NotImplementedError`.
 - Project skeleton with `src/` layout, `py.typed` and shared type aliases
@@ -56,7 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial development version. The public API is defined; tracer and flowchart
 core are implemented, complexity estimation is implemented as a static AST
-heuristic, and the remaining report/LaTeX layers raise `NotImplementedError`.
+heuristic, LaTeX export works, and the remaining report layer raises `NotImplementedError`.
 
 [Unreleased]: https://github.com/hamzasinko/dalil/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/hamzasinko/dalil/releases/tag/v0.1.0

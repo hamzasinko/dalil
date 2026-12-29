@@ -253,15 +253,13 @@ def test_sys_settrace_unchanged_after_an_exception() -> None:
 def test_sys_settrace_unchanged_after_stub_errors() -> None:
     previous = sys.gettrace()
     wrapped = dalil.trace(samples.fibonacci)
-    calls: list[Callable[[], object]] = [
-        wrapped.to_latex,
-        lambda: wrapped.report("out.html"),
-    ]
-    for call in calls:
-        with pytest.raises(NotImplementedError):
-            call()
+    with pytest.raises(NotImplementedError):
+        wrapped.report("out.html")
+    # implemented inspection methods still work and keep trace state clean
     graph = wrapped.flowchart()
+    source = wrapped.to_latex()
     assert graph.nodes
+    assert "fibonacci" in source
     assert wrapped.history.events == []  # pas d'appel, pas d'historique
     assert sys.gettrace() is previous
 

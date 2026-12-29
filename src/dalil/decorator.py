@@ -12,7 +12,7 @@ The returned wrapper keeps the original function's behavior, return
 value and metadata (``functools.update_wrapper``) and additionally
 exposes the Dalil API: ``.history``, ``.flowchart()``,
 ``.complexity()``, ``.to_latex()`` and ``.report(path)``. Those accessors
-delegate to the layer modules, which are stubs for now.
+delegate to the layer modules.
 
 Attributes:
     TracedFunction: Wrapper returned by :func:`trace`.
@@ -28,7 +28,7 @@ from typing import Any, Callable, Generic, Optional, TypeVar, Union, cast, overl
 from dalil._types import FuncT
 from dalil.complexity import ComplexityResult, estimate
 from dalil.flowchart import FlowGraph, build_flowgraph
-from dalil.latex import to_latex
+from dalil.latex import Style, to_latex
 from dalil.report import generate_report
 from dalil.tracer import ExecutionHistory, Tracer
 
@@ -42,7 +42,7 @@ class TracedFunction(Generic[_R]):
 
     Calling the wrapper behaves exactly like calling the original
     function and records its execution; the inspection methods
-    delegate to the layer modules, some of which are still stubs.
+    delegate to the layer modules.
 
     Args:
         func: The original function being wrapped.
@@ -204,16 +204,20 @@ class TracedFunction(Generic[_R]):
         """
         return estimate(self._func)
 
-    def to_latex(self) -> str:
+    def to_latex(self, *, style: Style = "algorithm2e") -> str:
         """LaTeX algorithm source of the wrapped function.
+
+        Args:
+            style: LaTeX algorithm style, either ``"algorithm2e"`` or
+                ``"algorithmicx"``.
 
         Returns:
             The LaTeX source of the function.
 
         Raises:
-            NotImplementedError: Always; the LaTeX layer is a stub.
+            LatexError: If the function source cannot be exported.
         """
-        return to_latex(self._func)
+        return to_latex(self._func, style=style)
 
     def report(self, path: str) -> str:
         """Render the HTML report of the wrapped function.

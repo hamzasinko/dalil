@@ -195,10 +195,10 @@ def test_complexity_returns_complexity_result(
     assert result.time != "unknown"
 
 
-@pytest.mark.xfail(strict=True, reason="not implemented yet")
 def test_to_latex_returns_source(traced_fibonacci: TracedFunction[int]) -> None:
     source = traced_fibonacci.to_latex()
     assert isinstance(source, str)
+    assert r"\begin{algorithm}" in source
     assert "fibonacci" in source
 
 
