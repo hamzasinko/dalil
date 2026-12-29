@@ -18,6 +18,7 @@ def binary_search(items, target): ...
 - **Flowchart** — AST to DOT / Mermaid / SVG.
 - **Tracing** — variables, branches and returns per executed line.
 - **Complexity** — static time / space estimation.
+- **CLI** — `dalil flowchart|complexity|trace` with rich output (optional `cli` extra).
 - **Report** — standalone HTML report (Jinja2, inline CSS/SVG, escaped values).
 - **LaTeX** — `algorithm2e` / `algorithmicx` output.
 
@@ -25,8 +26,8 @@ def binary_search(items, target): ...
 
 Tracing, the flowchart graph model and its DOT / Mermaid / SVG renderers,
 AST-based complexity estimation, LaTeX export (`algorithm2e` /
-`algorithmicx`) and standalone HTML report generation are all implemented.
-Only optional extras such as Rich CLI output remain on the roadmap.
+`algorithmicx`), standalone HTML report generation and the `dalil` CLI
+(optional `cli` extra) are all implemented.
 
 ## Next steps
 

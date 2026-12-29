@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Content-Security-Policy` meta tag disables scripts and external loads.
   Missing parent directories are created; template or write failures raise
   `ReportError` (with `cause`).
+- CLI (`dalil` command, optional `cli` extra): `dalil flowchart`,
+  `dalil complexity` and `dalil trace` print rich panels/tables for a
+  function from a Python file, with stable exit codes (0 success,
+  1 runtime error, 2 usage error).
 - Complexity 0.4.0: AST-based time and auxiliary-space estimates now account
   for loop nesting, halving patterns, recursion, early loop exits, and
   heap-growing data structures/comprehensions; explanations justify the

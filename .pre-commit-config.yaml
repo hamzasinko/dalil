@@ -10,7 +10,7 @@ repos:
     rev: v2.5.0
     hooks:
       - id: mypy
-        additional_dependencies: [jinja2, pytest, hypothesis]
+        additional_dependencies: [jinja2, pytest, hypothesis, rich]
         args: [--strict]
 
   - repo: https://github.com/pre-commit/pre-commit-hooks

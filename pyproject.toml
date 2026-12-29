@@ -43,8 +43,12 @@ dev = [
     "pre-commit",
     "build",
     "twine",
+    "rich",
 ]
 docs = ["mkdocs-material"]
+
+[project.scripts]
+dalil = "dalil.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/hamzasinko/dalil"
