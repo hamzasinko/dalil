@@ -10,6 +10,7 @@ src/dalil/
 ├── _types.py       # shared type aliases / protocols
 ├── exceptions.py   # DalilError hierarchy
 ├── decorator.py    # @trace (bare and called forms)
+├── cli.py          # `dalil` command: flowchart / complexity / trace
 ├── tracer/         # line-by-line execution tracing
 ├── flowchart/      # AST -> graph model -> DOT/Mermaid/SVG
 ├── complexity/     # static complexity estimation

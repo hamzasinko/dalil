@@ -126,6 +126,21 @@ path = linear_sum.report("reports/sum.html")  # creates reports/ if missing
   with `parents=True, exist_ok=True`). Template errors or write failures raise
   `ReportError` (a `DalilError` subclass) with the original exception in
   `exc.cause`.
+## Command line interface
+
+The `dalil` command is installed with the optional `cli` extra:
+
+```bash
+pip install "dalil[cli]"
+dalil flowchart path/to/file.py my_function
+dalil flowchart path/to/file.py my_function --format dot
+dalil complexity path/to/file.py my_function
+dalil trace path/to/file.py my_function --args "[5]" --kwargs '{"debug": true}'
+```
+
+Each command prints a rich panel or table. The exit codes are stable:
+`0` on success, `1` on a runtime error (missing file, unknown function,
+failing call, ...) and `2` on a usage error (bad arguments, invalid JSON).
 
 ## Error handling
 
@@ -154,5 +169,6 @@ auxiliary-space estimates. The explanation returned by `ComplexityResult`
 identifies the AST structures used. `latex.to_latex` exports the function as
 an `algorithm2e` or `algorithmicx` listing (AST-based, with LaTeX escaping).
 `report.generate_report` and `TracedFunction.report` produce a standalone,
-XSS-escaped HTML report with inline CSS and an inline SVG flowchart. All five
-layers are implemented.
+XSS-escaped HTML report with inline CSS and an inline SVG flowchart. The
+`dalil` command line interface is implemented behind the optional `cli` extra
+(`rich`). All layers are implemented.

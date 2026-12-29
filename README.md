@@ -34,7 +34,7 @@ in a course, a paper, or a pull request.
 | 5 | Time / space complexity estimation | ✅ |
 | 6 | Standalone HTML report (Jinja2, inline CSS/SVG) | ✅ |
 | 7 | LaTeX export (`algorithm2e` / `algorithmicx`) | ✅ |
-| 8 | Rich CLI output (optional `cli` extra) | 📋 planned |
+| 8 | `dalil` CLI with rich output (optional `cli` extra) | ✅ |
 
 ## Installation
 
@@ -83,16 +83,31 @@ needed), the complexity estimate, and ready-to-paste LaTeX algorithm sources
 (`algorithm2e` and `algorithmicx`) into one self-contained HTML file with inline
 CSS and HTML-escaped values.
 
+## Command line
+
+With the optional `cli` extra (`pip install "dalil[cli]"`), the `dalil`
+command prints flowcharts, complexity estimates and execution traces in
+the terminal:
+
+```bash
+dalil flowchart path/to/file.py binary_search
+dalil flowchart path/to/file.py binary_search --format dot
+dalil complexity path/to/file.py binary_search
+dalil trace path/to/file.py fibonacci --args "[5]"
+```
+
+Exit codes: `0` on success, `1` on a runtime error, `2` on a usage error.
+
 > **Status**: tracing, the flowchart graph model with DOT / Mermaid / SVG
 > renderers, AST-based complexity estimation, LaTeX export
-> (`algorithm2e` / `algorithmicx`), and standalone HTML reports are all
-> implemented. Optional Rich CLI output and a 1.0 release remain on the
-> [roadmap](#roadmap).
+> (`algorithm2e` / `algorithmicx`), standalone HTML reports, and the `dalil`
+> CLI are all implemented. A 1.0 release remains on the [roadmap](#roadmap).
 
 ## Architecture
 
 ```
 src/dalil/
+├── cli.py           # `dalil` command: flowchart / complexity / trace
 ├── decorator.py    # @trace: @trace and @trace(...) forms
 ├── tracer/         # line-by-line execution events (LineEvent, Tracer)
 ├── flowchart/      # AST -> graph model -> DOT / Mermaid / SVG
@@ -135,7 +150,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
 - [x] Complexity estimation (loops, nesting, recursion, early exits, data structures)
 - [x] Standalone HTML report with Jinja2 templates (inline CSS/SVG)
 - [x] LaTeX export (`algorithm2e` / `algorithmicx`)
-- [ ] Rich CLI output (optional `cli` extra)
+- [x] Rich CLI output (optional `cli` extra)
 - [ ] 1.0 release on PyPI
 
 ## Contributing
