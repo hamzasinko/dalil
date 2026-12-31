@@ -1,0 +1,36 @@
+site_name: Dalil
+site_description: Make Python code execution understandable.
+site_url: https://hamzasinko.github.io/dalil/
+repo_url: https://github.com/hamzasinko/dalil
+repo_name: hamzasinko/dalil
+edit_uri: edit/dev/docs/
+
+theme:
+  name: material
+  language: en
+  font: false
+  features:
+    - navigation.sections
+    - navigation.footer
+    - content.code.copy
+    - content.action.edit
+
+# Local-only files (see .gitignore) must never be published
+exclude_docs: |
+  guide-utilisation.*
+
+nav:
+  - Home: index.md
+  - Usage: usage.md
+  - Architecture: architecture.md
+
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+validation:
+  nav:
+    omitted_files: warn
+  links:
+    anchors: warn

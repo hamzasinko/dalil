@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Documentation site built with MkDocs Material (`mkdocs.yml`), validated in
+  strict mode on pull requests and deployed to GitHub Pages from `main`.
 - Standalone HTML report: `report.generate_report` and `TracedFunction.report`
   render the bundled Jinja2 template (`report/templates/report.html.j2`) into
   one self-contained file combining complexity, an inline SVG flowchart

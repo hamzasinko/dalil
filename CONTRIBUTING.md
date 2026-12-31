@@ -58,6 +58,19 @@ All checks must pass before a PR can be merged. Coverage must stay >= 90%.
   `@pytest.mark.xfail(strict=True, reason="not implemented yet")` instead of
   being omitted.
 
+## Documentation site
+
+The site is built with MkDocs from `docs/` and `mkdocs.yml`:
+
+```bash
+python -m pip install -e ".[docs]"
+mkdocs serve           # local preview on http://127.0.0.1:8000
+mkdocs build --strict  # same check as CI
+```
+
+New pages must be added to `nav` in `mkdocs.yml`. The site is deployed to
+GitHub Pages when changes reach `main`.
+
 ## Git workflow and branches
 
 | Branch | Role |
